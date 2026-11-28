@@ -1,9 +1,8 @@
 name: Deploy GitHub Pages
 
+# Enable Settings -> Pages -> Source: "GitHub Actions" in the repository UI,
+# then trigger this workflow (or add a push trigger on docs/**).
 on:
-  push:
-    branches: ["main"]
-    paths: ["docs/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

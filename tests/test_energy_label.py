@@ -10,7 +10,6 @@ import zipfile
 from pathlib import Path
 
 import pytest
-import tomllib
 
 from ga_energy_label import (
     __version__,
@@ -161,14 +160,17 @@ def test_zero_network_no_socket_guarantee(monkeypatch: pytest.MonkeyPatch, tmp_p
 
 
 def test_version_single_source_of_truth() -> None:
-    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    pyproject_txt = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    m = re.search(r'^version\s*=\s*"([^"]+)"', pyproject_txt, flags=re.MULTILINE)
+    assert m is not None
+    pyproject_ver = m.group(1)
     server_json = json.loads((REPO_ROOT / "server.json").read_text(encoding="utf-8"))
     plugin_json = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     market_json = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
     root_skill = (REPO_ROOT / "SKILL.md").read_text(encoding="utf-8")
     pkg_skill = (REPO_ROOT / "src" / "ga_energy_label" / "data" / "SKILL.md").read_text(encoding="utf-8")
 
-    assert pyproject["project"]["version"] == __version__
+    assert pyproject_ver == __version__
     assert server_json["version"] == __version__
     assert server_json["packages"][0]["version"] == __version__
     assert plugin_json["version"] == __version__

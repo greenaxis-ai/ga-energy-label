@@ -56,16 +56,20 @@ def _format_human_output(res: dict[str, Any], lang: str) -> str:
     return "\n".join(lines)
 
 
+def _emit_and_exit_code(res: dict[str, Any], args: argparse.Namespace, src_file: str | None) -> int:
+    _write_outputs(res, args, src_file)
+    print(json.dumps(res, ensure_ascii=False, indent=2) if args.json else _format_human_output(res, args.lang))
+    if args.fail_on_tier is not None and int(res["tier"]) >= args.fail_on_tier:
+        return 3
+    return 0
+
+
 def _cmd_grade(args: argparse.Namespace) -> int:
     src = args.target_file or args.file
     text = _read_arg_or_file(args.text, src)
     title = args.title or (Path(src).name if src else "Artifact")
     res = grade_artifact(text, title=title, lang=args.lang)
-    _write_outputs(res, args, src)
-    print(json.dumps(res, ensure_ascii=False, indent=2) if args.json else _format_human_output(res, args.lang))
-    if args.fail_on_tier is not None and int(res["tier"]) >= args.fail_on_tier:
-        return 3
-    return 0
+    return _emit_and_exit_code(res, args, src)
 
 
 def _cmd_coauth(args: argparse.Namespace) -> int:
@@ -73,11 +77,7 @@ def _cmd_coauth(args: argparse.Namespace) -> int:
     o_txt = _read_arg_or_file(args.output_text, args.output_file)
     title = args.title or (Path(args.output_file).name if args.output_file else "Co-Authored Work")
     res = grade_coauthorship(h_txt, o_txt, title=title, lang=args.lang)
-    _write_outputs(res, args, args.output_file)
-    print(json.dumps(res, ensure_ascii=False, indent=2) if args.json else _format_human_output(res, args.lang))
-    if args.fail_on_tier is not None and int(res["tier"]) >= args.fail_on_tier:
-        return 3
-    return 0
+    return _emit_and_exit_code(res, args, args.output_file)
 
 
 def _cmd_verify(args: argparse.Namespace) -> int:
