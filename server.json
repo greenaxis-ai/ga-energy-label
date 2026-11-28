@@ -8,12 +8,12 @@
     "url": "https://github.com/greenaxis-ai/ga-energy-label",
     "source": "github"
   },
-  "version": "0.3.2",
+  "version": "0.3.3",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "ga-energy-label",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "transport": {
         "type": "stdio"
       },

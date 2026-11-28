@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ga-energy-label"
-version = "0.3.2"
+version = "0.3.3"
 description = "Real-time Claude Code Statusline HUD + Multi-Size SVG Energy Labels (dot/micro/stamp/card) + Zero-Dep MCP & Skill"
 readme = "README.md"
 license = { text = "Apache-2.0" }

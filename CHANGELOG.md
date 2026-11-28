@@ -2,6 +2,15 @@
 
 All notable changes to `ga-energy-label` will be documented in this file.
 
+## [0.3.3] - 2026-11-29
+
+### Added
+- Official MCP Registry ownership verification marker (`<!-- mcp-name: io.github.greenaxis-ai/ga-energy-label -->`) in `README.md` for PyPI package validation.
+- Automated `.github/workflows/mcp-registry.yml` workflow using GitHub Actions OIDC (`mcp-publisher login github-oidc`) to publish under the `io.github.greenaxis-ai` organization namespace.
+
+### Changed
+- Updated Action usage snippets and package manifests to `v0.3.3` / `0.3.3`.
+
 ## [0.3.2] - 2026-11-28
 
 ### Fixed

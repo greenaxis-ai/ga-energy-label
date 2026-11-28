@@ -2,10 +2,10 @@
 name: ga-energy-label
 description: Human-AI 5-Tier Energy Label (`ga-energy-label`). Grade `.md`, `.pptx`, `.docx`, `.txt`, or `.pdf` deliverables on a 1–5 efficiency scale, compute non-wordcount Human Sovereign % vs AI Amplification % (`coauth`), pinpoint AI cliché lines, and generate 4 SVG sticker sizes (`dot`, `micro`, `stamp`, `card`) with a deterministic SHA-256 snapshot receipt.
 metadata:
-  version: "0.3.2"
+  version: "0.3.3"
 ---
 
-# Human-AI 5-Tier Energy Label (`ga-energy-label` v0.3.2)
+# Human-AI 5-Tier Energy Label (`ga-energy-label` v0.3.3)
 
 Grade deliverables offline on a **1–5 energy efficiency scale** (`L1 Sovereign` → `L5 Hollow`) with zero external dependencies and zero network calls.
 

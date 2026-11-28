@@ -88,7 +88,7 @@ ga-energy-label verify --file ./终稿.md --human-file ./原始批注.md --recei
 
 在 `.github/workflows/energy.yml` 中配置自动审计每次提交：
 ```yaml
-- uses: greenaxis-ai/ga-energy-label@v0.3.2
+- uses: greenaxis-ai/ga-energy-label@v0.3.3
   with:
     file: docs/spec.md
     style: dot

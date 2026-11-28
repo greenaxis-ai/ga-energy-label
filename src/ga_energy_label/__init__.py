@@ -6,7 +6,7 @@ Licensed under the Apache License, Version 2.0.
 
 from __future__ import annotations
 
-__version__ = "0.3.2"
+__version__ = "0.3.3"
 __all__ = [
     "__version__",
     "extract_text",

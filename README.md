@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.greenaxis-ai/ga-energy-label -->
+
 # `ga-energy-label` — Human-AI Co-Authorship 5-Tier Energy Label & Live HUD
 
 **[English](./README.md) | [简体中文](./README.zh-CN.md)**
@@ -86,7 +88,7 @@ ga-energy-label verify --file ./spec.md --human-file ./notes.md --receipt GA-EL-
 
 In `.github/workflows/energy.yml`:
 ```yaml
-- uses: greenaxis-ai/ga-energy-label@v0.3.2
+- uses: greenaxis-ai/ga-energy-label@v0.3.3
   with:
     file: docs/architecture.md
     style: dot
