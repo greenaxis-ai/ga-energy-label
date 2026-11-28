@@ -48,6 +48,18 @@ def _structural_slop_hits(text: str) -> float:
     return contrasts * 1.2 + bold_walls * 0.6 + em_dashes * 0.5
 
 
+def _is_keyword_stuffed(text: str, lower: str, boundary_hits: int, decision_hits: int) -> bool:
+    """Detect bare keyword stuffing without real prose/reasoning context."""
+    if boundary_hits + decision_hits < 5:
+        return False
+    non_ws = _norm_len(text)
+    marker_chars = sum(len(p) * lower.count(p) for p in BOUNDARY_MARKERS + DECISION_MARKERS)
+    anchor_chars = sum(len(m.group(0)) for m in UNIT_ANCHOR_RE.finditer(text)) + sum(
+        len(m.group(0)) for m in STD_OR_CODE_RE.finditer(text)
+    )
+    return (marker_chars / non_ws >= 0.32) or ((marker_chars + anchor_chars) / non_ws >= 0.55)
+
+
 def scan_slop_lines(text: str, max_items: int = 3) -> list[dict[str, Any]]:
     """Pinpoint exact line numbers containing AI stock clichés or formulaic contrast crutches."""
     findings: list[dict[str, Any]] = []
@@ -68,26 +80,30 @@ def scan_slop_lines(text: str, max_items: int = 3) -> list[dict[str, Any]]:
 
 def _compute_purity_signals(text: str) -> dict[str, float]:
     lower = text.lower()
-    scale = max(0.18, _norm_len(text) / 500.0)
+    non_ws = _norm_len(text)
+    scale = max(0.18, non_ws / 500.0)
     cliche_rate = (_count_hits(lower, AI_CLICHE_TERMS) + _structural_slop_hits(text)) / scale
-    boundary_rate = _count_hits(lower, BOUNDARY_MARKERS) / scale
-    decision_rate = _count_hits(lower, DECISION_MARKERS) / scale
+    b_hits = _count_hits(lower, BOUNDARY_MARKERS)
+    d_hits = _count_hits(lower, DECISION_MARKERS)
     spec_hits = len(UNIT_ANCHOR_RE.findall(text)) + len(STD_OR_CODE_RE.findall(text)) + 0.5 * len(SPECIFIC_CODE_RE.findall(text))
-    anchor_rate = spec_hits / scale
 
     purity = _clamp(100.0 - cliche_rate * 15.0)
-    boundary = _clamp(boundary_rate * 18.0)
-    anchoring = _clamp(anchor_rate * 14.0)
-    decisiveness = _clamp(decision_rate * 15.0)
+    boundary = _clamp((b_hits / scale) * 18.0)
+    anchoring = _clamp((spec_hits / scale) * 14.0)
+    decisiveness = _clamp((d_hits / scale) * 15.0)
     composite = 0.36 * purity + 0.24 * boundary + 0.24 * anchoring + 0.16 * decisiveness
-    if _norm_len(text) < 16 and boundary_rate == 0 and anchor_rate == 0:
+    if non_ws < 16 and b_hits == 0 and spec_hits == 0:
         composite = min(composite, 38.0)
+    stuffed = _is_keyword_stuffed(text, lower, b_hits, d_hits)
+    if stuffed:
+        composite = min(composite, 30.0)
     return {
         "purity": purity,
         "boundary": boundary,
         "anchoring": anchoring,
         "decisiveness": decisiveness,
         "cliche_rate": cliche_rate,
+        "stuffed": 1.0 if stuffed else 0.0,
         "composite": _clamp(composite),
     }
 
@@ -140,7 +156,10 @@ def verify_receipt(content: str, receipt: str, human_seed: str = "") -> dict[str
 def _diagnostic_notes(sig: dict[str, float], lang: str) -> list[str]:
     notes_cn: list[str] = []
     notes_en: list[str] = []
-    if sig["purity"] >= 82:
+    if sig.get("stuffed", 0.0) >= 1.0:
+        notes_cn.append("疑似关键词堆砌：规则词占比过高且缺少正常句法上下文")
+        notes_en.append("Keyword-stuffing pattern detected: bare marker tokens without prose context")
+    if sig["purity"] >= 82 and sig.get("stuffed", 0.0) < 1.0:
         notes_cn.append("脱水留存高：几乎无大模型套话与排比空话")
         notes_en.append("High dehydration purity: minimal LLM stock clichés")
     elif sig["cliche_rate"] >= 2.5:

@@ -63,6 +63,8 @@ def _cmd_grade(args: argparse.Namespace) -> int:
     res = grade_artifact(text, title=title, lang=args.lang)
     _write_outputs(res, args, src)
     print(json.dumps(res, ensure_ascii=False, indent=2) if args.json else _format_human_output(res, args.lang))
+    if args.fail_on_tier is not None and int(res["tier"]) >= args.fail_on_tier:
+        return 3
     return 0
 
 
@@ -73,6 +75,8 @@ def _cmd_coauth(args: argparse.Namespace) -> int:
     res = grade_coauthorship(h_txt, o_txt, title=title, lang=args.lang)
     _write_outputs(res, args, args.output_file)
     print(json.dumps(res, ensure_ascii=False, indent=2) if args.json else _format_human_output(res, args.lang))
+    if args.fail_on_tier is not None and int(res["tier"]) >= args.fail_on_tier:
+        return 3
     return 0
 
 
@@ -92,6 +96,7 @@ def _add_common_output_args(subparser: argparse.ArgumentParser) -> None:
     subparser.add_argument("--svg", help="Output path for SVG energy sticker")
     subparser.add_argument("--inline-svg", help="Output path for 20px micro pill SVG")
     subparser.add_argument("--stamp", action="store_true", help="Auto-inject sticker block at the bottom of Markdown file")
+    subparser.add_argument("--fail-on-tier", type=int, choices=[1, 2, 3, 4, 5], default=None, help="Exit with code 3 if tier >= N")
     subparser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
 
 
@@ -127,12 +132,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_sl = sub.add_parser("statusline", help="Real-time Claude Code statusLine HUD hook")
     p_sl.add_argument("--chain", default="", help="Optional existing statusLine command to run first (e.g. claude-hud)")
-    p_sl.add_argument("--lang", choices=["zh", "en"], default="zh")
+    p_sl.add_argument("--lang", choices=["zh", "en"], default="en")
 
     p_set = sub.add_parser("setup", help="One-command all-in-one installer (MCP + Skill + Claude real-time HUD)")
-    p_set.add_argument("--lang", choices=["zh", "en"], default="zh")
+    p_set.add_argument("--lang", choices=["zh", "en"], default="en")
     p_set.add_argument("--no-hud", action="store_true", help="Skip wiring Claude Code real-time statusLine")
     p_set.add_argument("--remove-hud", action="store_true", help="Remove live HUD and restore previous statusLine")
+    p_set.add_argument("--dry-run", action="store_true", help="Preview changes without modifying config files")
     return parser
 
 
@@ -144,7 +150,12 @@ def _normalize_argv(argv: list[str]) -> list[str]:
 
 
 def _cmd_setup(args: argparse.Namespace) -> int:
-    rep = run_all_in_one_setup(lang=args.lang, enable_hud=not args.no_hud, remove_hud=args.remove_hud)
+    rep = run_all_in_one_setup(
+        lang=args.lang,
+        enable_hud=not args.no_hud,
+        remove_hud=args.remove_hud,
+        dry_run=args.dry_run,
+    )
     print(json.dumps(rep, ensure_ascii=False, indent=2))
     return 0
 

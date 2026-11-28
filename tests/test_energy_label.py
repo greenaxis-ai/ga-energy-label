@@ -1,15 +1,19 @@
-"""Unit, counterexample, 4-size SVG, Markdown stamper, and MCP tests for ga-energy-label v0.2."""
+"""Unit, counterexample, 4-size SVG, Markdown stamper, MCP, and release-gate tests for ga-energy-label."""
 
 from __future__ import annotations
 
 import io
 import json
+import re
+import socket
 import zipfile
 from pathlib import Path
 
 import pytest
+import tomllib
 
 from ga_energy_label import (
+    __version__,
     extract_text,
     grade_artifact,
     grade_coauthorship,
@@ -19,8 +23,11 @@ from ga_energy_label import (
     verify_receipt,
 )
 from ga_energy_label.cli import main as cli_main
+from ga_energy_label.installer import run_all_in_one_setup
 from ga_energy_label.live_hud import format_live_ansi_line, parse_session_transcript
 from ga_energy_label.mcp_server import _read_message, _write_message, handle_rpc_request
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 SOVEREIGN_DOC = """
 # 核心网关限流与降级技术规格 v1.2（2026-11-28）
@@ -70,14 +77,12 @@ def test_shorthand_cli_and_markdown_stamper(tmp_path: Path) -> None:
     md_file = tmp_path / "proposal.md"
     md_file.write_text(SOVEREIGN_DOC, encoding="utf-8")
 
-    # Shorthand positional CLI (`ga-energy-label proposal.md --stamp`) without `grade` subcommand
     rc = cli_main([str(md_file), "--style", "dot", "--theme", "dark", "--stamp"])
     assert rc == 0
     stamped_txt = md_file.read_text(encoding="utf-8")
     assert "<!-- ga-energy-label:start -->" in stamped_txt
     assert (tmp_path / "proposal.energy-label.svg").is_file()
 
-    # Re-stamping must be idempotent (only 1 start tag)
     stamp_markdown_file(md_file, grade_artifact(SOVEREIGN_DOC), style="stamp", theme="light")
     assert md_file.read_text(encoding="utf-8").count("<!-- ga-energy-label:start -->") == 1
 
@@ -123,3 +128,84 @@ def test_live_claude_statusline_parser_and_ansi_bar(tmp_path: Path) -> None:
     assert turns == 1 and "10 ms" in h_txt and "RFC 6585" in a_txt
     ansi_bar = format_live_ansi_line(h_txt, a_txt, turns, lang="zh")
     assert "[PoHA L1]" in ansi_bar and "主权" in ansi_bar
+
+
+def test_counterexample_keyword_stuffing_blocked_and_short_specs_preserved(tmp_path: Path) -> None:
+    stuffed = "严禁 不做 禁止 红线 反例 熔断 跳闸 止损 推荐 拍板 验收 签字 10 ms 20 ms 30 ms ISO 2026-11-28"
+    res_stuffed = grade_artifact(stuffed, title="Stuffed")
+    assert res_stuffed["tier"] >= 4
+
+    short_zh = "严禁改源码，采样<=2ms，跳闸<=10ms，架构师签字"
+    short_en = "Drop Redis. Use SQLite WAL. Max latency 10 ms. Fail-closed on empty config. Owner: Alice."
+    assert grade_artifact(short_zh)["tier"] == 1
+    assert grade_artifact(short_en)["tier"] == 1
+
+    bad_file = tmp_path / "stuffed.md"
+    bad_file.write_text(stuffed, encoding="utf-8")
+    rc = cli_main([str(bad_file), "--fail-on-tier", "4"])
+    assert rc == 3
+
+
+def test_zero_network_no_socket_guarantee(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    def _blocked(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("Network access is forbidden in ga-energy-label")
+
+    monkeypatch.setattr(socket, "create_connection", _blocked)
+    monkeypatch.setattr(socket.socket, "connect", _blocked)
+
+    md_file = tmp_path / "offline.md"
+    md_file.write_text(SOVEREIGN_DOC, encoding="utf-8")
+    assert cli_main([str(md_file), "--stamp", "--style", "dot"]) == 0
+    res = grade_coauthorship("Drop queue; fail-closed 10 ms; architect sign-off", SOVEREIGN_DOC)
+    assert verify_receipt(SOVEREIGN_DOC, res["receipt"], "Drop queue; fail-closed 10 ms; architect sign-off")["valid"]
+
+
+def test_version_single_source_of_truth() -> None:
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    server_json = json.loads((REPO_ROOT / "server.json").read_text(encoding="utf-8"))
+    plugin_json = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    market_json = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+    root_skill = (REPO_ROOT / "SKILL.md").read_text(encoding="utf-8")
+    pkg_skill = (REPO_ROOT / "src" / "ga_energy_label" / "data" / "SKILL.md").read_text(encoding="utf-8")
+
+    assert pyproject["project"]["version"] == __version__
+    assert server_json["version"] == __version__
+    assert server_json["packages"][0]["version"] == __version__
+    assert plugin_json["version"] == __version__
+    assert market_json["metadata"]["version"] == __version__
+    assert f'version: "{__version__}"' in root_skill
+    assert root_skill == pkg_skill
+
+
+def test_no_internal_leaks_and_standard_apache_license() -> None:
+    license_txt = (REPO_ROOT / "LICENSE").read_text(encoding="utf-8")
+    assert "9. Accepting Warranty or Additional Liability." in license_txt
+    assert "APPENDIX: How to apply the Apache License to your work." in license_txt
+    assert (REPO_ROOT / "NOTICE").is_file()
+
+    forbidden = re.compile(r"绿马仕|一体设计师|/opt/team-skills|paperclip|jinxin|金鑫|罗兰|rolen|元引擎|轴芯|太湖链|spark-a")
+    for rel in ("README.md", "README.zh-CN.md", "SKILL.md", "docs/index.html", "action.yml"):
+        txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        assert not forbidden.search(txt), f"Internal leak found in {rel}"
+
+
+def test_installer_dry_run_and_packaged_skill(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    fake_home = tmp_path / "home"
+    (fake_home / ".claude").mkdir(parents=True)
+    (fake_home / ".claude" / "skills").mkdir(parents=True)
+    (fake_home / ".claude" / "settings.json").write_text('{"statusLine": {"command": "claude-hud"}}', encoding="utf-8")
+    monkeypatch.setenv("HOME", str(fake_home))
+
+    dry_rep = run_all_in_one_setup(lang="en", dry_run=True)
+    assert dry_rep["dry_run"] is True
+    assert not (fake_home / ".claude.json").exists()
+    assert not (fake_home / ".claude" / "skills" / "ga-energy-label" / "SKILL.md").exists()
+
+    real_rep = run_all_in_one_setup(lang="en", dry_run=False)
+    assert real_rep["warnings"] == []
+    assert str(fake_home / ".claude.json") in real_rep["mcp_wired"]
+    assert not (fake_home / ".claude" / ".claude.json").exists()
+    assert (fake_home / ".claude" / "skills" / "ga-energy-label" / "SKILL.md").is_file()
+    settings = json.loads((fake_home / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert "--chain" in settings["statusLine"]["command"]
+    assert "--lang en" in settings["statusLine"]["command"]

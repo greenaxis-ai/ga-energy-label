@@ -12,27 +12,91 @@ inputs:
     description: "Sticker style: dot (default), micro, stamp, card"
     required: false
     default: "dot"
+  theme:
+    description: "Sticker theme: dark (default) or light"
+    required: false
+    default: "dark"
+  lang:
+    description: "Output language: bi, en, or zh"
+    required: false
+    default: "en"
   svg_out:
     description: "Optional output SVG path"
     required: false
     default: ""
+  fail_on_tier:
+    description: "Optional tier threshold (1-5) to fail CI if tier >= threshold"
+    required: false
+    default: ""
+outputs:
+  tier:
+    description: "Graded energy efficiency tier (1-5)"
+    value: ${{ steps.grade.outputs.tier }}
+  label:
+    description: "English tier label"
+    value: ${{ steps.grade.outputs.label }}
+  receipt:
+    description: "Deterministic SHA-256 snapshot digest receipt"
+    value: ${{ steps.grade.outputs.receipt }}
+  slop_count:
+    description: "Number of pinpointed AI cliché lines"
+    value: ${{ steps.grade.outputs.slop_count }}
 runs:
   using: "composite"
   steps:
     - name: Run ga-energy-label
+      id: grade
       shell: bash
+      env:
+        GA_ACTION_PATH: ${{ github.action_path }}
+        INPUT_FILE: ${{ inputs.file }}
+        INPUT_STYLE: ${{ inputs.style }}
+        INPUT_THEME: ${{ inputs.theme }}
+        INPUT_LANG: ${{ inputs.lang }}
+        INPUT_SVG_OUT: ${{ inputs.svg_out }}
+        INPUT_FAIL_ON_TIER: ${{ inputs.fail_on_tier }}
       run: |
-        SVG_ARG=""
-        if [ -n "${{ inputs.svg_out }}" ]; then
-          SVG_ARG="--svg ${{ inputs.svg_out }}"
+        set -euo pipefail
+        ARGS=("$INPUT_FILE" "--style" "$INPUT_STYLE" "--theme" "$INPUT_THEME" "--lang" "$INPUT_LANG")
+        if [ -n "$INPUT_SVG_OUT" ]; then
+          ARGS+=("--svg" "$INPUT_SVG_OUT")
         fi
-        HUD_OUT=$(PYTHONPATH="${{ github.action_path }}/src" python3 -m ga_energy_label.cli "${{ inputs.file }}" --style "${{ inputs.style }}" $SVG_ARG)
-        echo "$HUD_OUT"
-        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-          {
-            echo "### ⚡ Human-AI Energy Label"
-            echo '```text'
-            echo "$HUD_OUT"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+        if [ -n "$INPUT_FAIL_ON_TIER" ]; then
+          ARGS+=("--fail-on-tier" "$INPUT_FAIL_ON_TIER")
         fi
+
+        set +e
+        JSON_OUT=$(PYTHONPATH="${GA_ACTION_PATH}/src" python3 -m ga_energy_label.cli "${ARGS[@]}" --json)
+        RC=$?
+        set -e
+
+        if [ "$RC" -ne 0 ] && [ "$RC" -ne 3 ]; then
+          echo "$JSON_OUT" >&2
+          exit "$RC"
+        fi
+
+        PYTHONPATH="${GA_ACTION_PATH}/src" python3 - "$JSON_OUT" <<'PY'
+        import json, os, sys
+        from ga_energy_label.dot_matrix import render_terminal_hud
+
+        res = json.loads(sys.argv[1])
+        hud = render_terminal_hud(res, lang=os.environ.get("INPUT_LANG", "en"))
+        print(hud)
+
+        out_path = os.environ.get("GITHUB_OUTPUT")
+        if out_path:
+            with open(out_path, "a", encoding="utf-8") as fh:
+                fh.write(f"tier={res['tier']}\n")
+                fh.write(f"label={res['label_en']}\n")
+                fh.write(f"receipt={res['receipt']}\n")
+                fh.write(f"slop_count={len(res.get('slop_lines') or [])}\n")
+
+        summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary_path:
+            with open(summary_path, "a", encoding="utf-8") as fh:
+                fh.write("### ⚡ Human-AI Energy Label\n```text\n")
+                fh.write(hud)
+                fh.write("\n```\n")
+        PY
+
+        exit "$RC"
