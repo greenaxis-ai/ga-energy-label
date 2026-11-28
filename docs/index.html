@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PoHA Energy Label Studio · 绿轴人机共创能效贴纸生成器</title>
+  <style>
+    :root { --bg:#0b0e14; --surface:#121721; --border:#232b38; --fg:#e6edf3; --muted:#7d8590; --accent:#10b981; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif; line-height:1.5; }
+    .wrap { max-width:980px; margin:0 auto; padding:32px 20px 56px; }
+    h1 { font-size:22px; margin:0 0 6px; letter-spacing:-0.02em; }
+    .sub { color:var(--muted); font-size:13px; margin-bottom:24px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    @media (max-width:760px){ .grid { grid-template-columns:1fr; } }
+    .panel { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px; }
+    label { display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:6px; }
+    textarea { width:100%; background:#090c10; color:var(--fg); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:12.5px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; resize:vertical; }
+    .seg { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+    .seg button, .actions button { cursor:pointer; border:1px solid var(--border); background:#161c28; color:var(--fg); padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; }
+    .seg button.active { border-color:var(--accent); background:#0d2820; color:#34d399; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+    .actions button.primary { background:var(--accent); border-color:var(--accent); color:#041c13; font-weight:700; }
+    .preview-stage { min-height:180px; display:flex; align-items:center; justify-content:center; border-radius:10px; padding:24px; border:1px dashed var(--border); background:#080a0f; overflow:auto; }
+    .preview-stage.light-canvas { background:#f1f5f9; }
+    pre.hud { margin:14px 0 0; padding:10px 12px; border-radius:8px; background:#080a0f; border:1px solid var(--border); font-size:11.5px; color:#a5d6ff; overflow-x:auto; }
+    .foot { margin-top:24px; font-size:12px; color:var(--muted); text-align:center; }
+    .toast { font-size:12px; color:#34d399; margin-left:8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>PoHA Energy Label Studio · 人机共创能效贴纸工作台</h1>
+    <div class="sub">100% 浏览器纯本地计算（零上传服务器）· 一键导出点阵条 / 行内胶囊 / PPT 角标 / 高清 PNG</div>
+    <div class="grid">
+      <div class="panel">
+        <label>人的原始想法 / 纠偏指令（可选，填了自动算 Human % vs AI % 主权占比）</label>
+        <textarea id="humanTxt" rows="4">不对，别写套话！砍掉重型消息队列重构，只保留网关层令牌桶限流和本地降级开关；严禁改动核心账务表结构，不做跨库分布式事务，P99 延迟 <= 15ms，由值班架构师压测签字上线。</textarea>
+        <label style="margin-top:12px;">最终产出物正文（方案 / PPT 文字 / 规格书）</label>
+        <textarea id="outTxt" rows="6">核心支付网关限流与降级改造规格 v1.2（2026-11-28）：推荐网关层令牌桶限流，备选 Nginx 连接数限制。不做范围（Non-Goals）：严禁改动核心账务库表结构、不做跨服务分布式事务改造。量化验收指标：单节点吞吐 >= 5000 QPS，P99 延迟上限 15 ms，熔断恢复探测周期 10 s，由值班架构师实测签字确认。</textarea>
+      </div>
+      <div class="panel">
+        <label>贴纸尺寸与场景（对标 Claude HUD / Shields / PPT 角标）</label>
+        <div class="seg" id="styleSeg">
+          <button data-style="dot" class="active">点阵横条 (dot · 392×56)</button>
+          <button data-style="micro">行内小胶囊 (micro · 20px)</button>
+          <button data-style="stamp">PPT 精巧角标 (stamp · 236×108)</button>
+          <button data-style="card">瑞士五阶卡 (card · 336×198)</button>
+        </div>
+        <div class="seg" id="themeSeg">
+          <button data-theme="dark" class="active">深色底 (Dark)</button>
+          <button data-theme="light">浅色底 (Light)</button>
+        </div>
+        <div class="preview-stage" id="stage"></div>
+        <pre class="hud" id="hudBox"></pre>
+        <div class="actions">
+          <button class="primary" id="btnPng">下载 2x 高清 PNG（贴 PPT/微信）</button>
+          <button id="btnSvg">复制 SVG</button>
+          <button id="btnHud">复制终端点阵条</button>
+          <span class="toast" id="toast"></span>
+        </div>
+      </div>
+    </div>
+    <div class="foot">Open-Source Apache-2.0 · Green Axis (Wuxi) Technology Co., Ltd. · github.com/greenaxis-ai/ga-energy-label</div>
+  </div>
+  <script>
+    const CLICHES=["赋能","抓手","闭环生态","底层逻辑","顶层设计","组合拳","总而言之","综上所述","不难看出","全方位多维度","深度融合","协同共振","生态矩阵","价值跃迁","delve into","game-changer","paradigm shift","seamlessly","holistic approach","unlock the full potential"];
+    const BOUNDS=["不做","严禁","禁止","不得","边界","红线","反例","跳闸","熔断","上限","下限","代价","must not","do not","non-goal","redline","fallback","constraint"];
+    const PIVOTS=["不对","不是","别顺着","不要","砍掉","重来","停","只要","no,","instead","drop","stop"];
+    const TIERS={1:["#10B981","#059669","SOVEREIGN","统帅领航"],2:["#34D399","#059669","CRAFTED","精炼共创"],3:["#F59E0B","#D97706","BALANCED","人机均衡"],4:["#F97316","#EA580C","DILUTED","算力注水"],5:["#EF4444","#DC2626","HOLLOW","纯电空转"]};
+    const GLYPHS={L:["10000","10000","10000","10000","10000","10000","11111"],1:["00100","01100","00100","00100","00100","00100","01110"],2:["01110","10001","00001","00110","01000","10000","11111"],3:["11110","00001","00001","01110","00001","00001","11110"],4:["00010","00110","01010","10010","11111","00010","00010"],5:["11111","10000","11110","00001","00001","10001","01110"]};
+    let curStyle="dot", curTheme="dark", lastSvg="", lastHud="";
+    const countHits=(t,arr)=>arr.reduce((s,w)=>s+(t.split(w).length-1),0);
+    const hashHex=s=>{let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h.toString(16).toUpperCase().padStart(8,"0");};
+    function score(){
+      const h=document.getElementById("humanTxt").value.trim(), o=document.getElementById("outTxt").value.trim()||"Empty";
+      const low=o.toLowerCase(), scale=Math.max(1,o.replace(/\s+/g,"").length/500);
+      const cRate=countHits(low,CLICHES)/scale, bRate=countHits(low,BOUNDS)/scale;
+      const units=(o.match(/\b\d+(\.\d+)?\s*(%|ms|s|分钟|小时|天|月|年|元|万元|A|mm|kg|GB|MB|条|台)\b/gi)||[]).length/scale;
+      const comp=Math.min(100,Math.max(0,0.35*Math.max(0,100-cRate*16)+0.35*Math.min(100,bRate*18)+0.30*Math.min(100,units*16)));
+      let hp=null, lev="1:1";
+      if(h){
+        const piv=countHits(h.toLowerCase(),PIVOTS)+countHits(h.toLowerCase(),BOUNDS);
+        const lv=Math.max(1,(o.length/Math.max(1,h.length))).toFixed(1);
+        lev="1:"+lv;
+        hp=Math.min(92,Math.max(12,Math.round(32+piv*9+comp*0.32)));
+      }
+      const eff=hp!==null?(0.55*comp+0.45*hp):comp;
+      let tier=eff>=75&&cRate<=1.2?1:eff>=58?2:eff>=40?3:eff>=24?4:5;
+      if(cRate>=4&&eff<48)tier=5;
+      const sig=hashHex(h+"|"+o+"|"+tier);
+      return {tier,hp,lev,sig};
+    }
+    function led(ch,x0,y0,lit,dim){return GLYPHS[ch].map((r,ri)=>r.split("").map((b,ci)=>`<rect x="${x0+ci*4}" y="${y0+ri*4}" width="3" height="3" rx="0.6" fill="${b==="1"?lit:dim}"/>`).join("")).join("");}
+    function render(){
+      const s=score(), [dLit,lLit,enT,cnT]=TIERS[s.tier], dark=curTheme==="dark";
+      const lit=dark?dLit:lLit, bg=dark?"#0D1117":"#FFFFFF", fg=dark?"#E6EDF3":"#0F172A", mut=dark?"#7D8590":"#64748B", brd=dark?"#262C36":"#CBD5E1", dim=dark?"#1F2630":"#E2E8F0";
+      const pct=s.hp!==null?s.hp:Math.max(12,108-s.tier*18), mTxt=s.hp!==null?`${s.hp}% Human`:enT;
+      if(curStyle==="micro"){
+        const dots=[0,1,2,3,4].map(i=>`<circle cx="${68+i*6}" cy="10" r="2" fill="${i<(6-s.tier)?lit:"#475569"}"/>`).join("");
+        lastSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="212" height="20" viewBox="0 0 212 20"><rect width="102" height="20" rx="4" fill="#0F172A"/><rect x="98" width="114" height="20" rx="4" fill="${lit}"/><rect x="98" width="4" height="20" fill="${lit}"/><path d="M11 3.5L6.8 10.5H10.2L9.2 16.5L13.8 9.2H10.3L11 3.5Z" fill="${lit}"/><text x="19" y="13.5" fill="#F8FAFC" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">PoHA</text>${dots}<text x="155" y="13.5" fill="#091E16" font-family="sans-serif" font-size="10.5" font-weight="800" text-anchor="middle">L${s.tier} · ${mTxt}</text></svg>`;
+      } else if(curStyle==="stamp"){
+        const rows=[[1,"#059669",58],[2,"#10B981",70],[3,"#F59E0B",82],[4,"#F97316",94],[5,"#DC2626",106]].map(([lv,c,w])=>`<rect x="14" y="${30+(lv-1)*11}" width="${w}" height="8" rx="1.5" fill="${c}" opacity="${lv===s.tier?1:0.28}"/>`).join("");
+        lastSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="236" height="108" viewBox="0 0 236 108"><rect x="1" y="1" width="234" height="106" rx="8" fill="${bg}" stroke="${dark?brd:"#0F172A"}" stroke-width="1.5"/><text x="14" y="20" fill="${fg}" font-family="ui-monospace,monospace" font-size="9.5" font-weight="800">POHA ENERGY STAMP</text><text x="222" y="20" fill="${mut}" font-family="ui-monospace,monospace" font-size="9" text-anchor="end">#${s.sig}</text>${rows}<rect x="136" y="30" width="86" height="52" rx="6" fill="${lit}"/><text x="179" y="61" fill="#FFF" font-family="ui-monospace,monospace" font-size="24" font-weight="900" text-anchor="middle">L${s.tier}</text><text x="179" y="76" fill="#FFF" font-family="sans-serif" font-size="8.5" font-weight="700" text-anchor="middle">${enT}</text><text x="14" y="98" fill="${fg}" font-family="ui-monospace,monospace" font-size="9.5" font-weight="700">${mTxt} · ${s.lev}</text></svg>`;
+      } else if(curStyle==="card"){
+        const bars=[[1,"#059669",84,"1 统帅领航"],[2,"#10B981",108,"2 精炼共创"],[3,"#F59E0B",132,"3 人机均衡"],[4,"#F97316",156,"4 算力注水"],[5,"#DC2626",180,"5 纯电空转"]].map(([lv,c,w,t])=>{const y=44+(lv-1)*22;return `<rect x="16" y="${y}" width="${w}" height="17" rx="3" fill="${c}" opacity="${lv===s.tier?1:0.35}"/><text x="23" y="${y+12}" fill="#FFF" font-size="9.5" font-weight="700">${t}</text>${lv===s.tier?`<polygon points="214,${y+8.5} 226,${y+1} 320,${y+1} 320,${y+16} 226,${y+16}" fill="${fg}"/><text x="274" y="${y+12}" fill="${bg}" font-size="10" font-weight="800" text-anchor="middle">LEVEL ${lv}</text>`:""}`;}).join("");
+        lastSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="336" height="198" viewBox="0 0 336 198"><rect x="0.75" y="0.75" width="334.5" height="196.5" rx="10" fill="${bg}" stroke="${brd}" stroke-width="1.5"/><path d="M1.5 10C1.5 5.3 5.3 1.5 10 1.5H326C330.7 1.5 334.5 5.3 334.5 10V32H1.5V10Z" fill="#0F172A"/><text x="16" y="20.5" fill="#F8FAFC" font-size="11" font-weight="800">绿轴 · 人机共创含金量能效标</text><g font-family="sans-serif">${bars}<line x1="16" y1="160" x2="320" y2="160" stroke="${brd}"/><text x="16" y="175" fill="${fg}" font-size="10.5" font-weight="700">${mTxt} · 杠杆 ${s.lev} · ${cnT}</text><text x="16" y="189" fill="${mut}" font-family="ui-monospace,monospace" font-size="8.5">GA-EL-L${s.tier}-${s.sig} · Zero-Network Local Audit</text></g></svg>`;
+      } else {
+        const litCols=Math.max(1,Math.min(24,Math.round(24*pct/100)));
+        let cells="";for(let c=0;c<24;c++)for(let r=0;r<4;r++)cells+=`<rect x="${74+c*5}" y="${13+r*4}" width="3.4" height="2.8" rx="0.5" fill="${c<litCols?lit:dim}"/>`;
+        lastSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="392" height="56" viewBox="0 0 392 56"><rect x="0.5" y="0.5" width="391" height="55" rx="8" fill="${dark?"#0D1117":"#F8FAFC"}" stroke="${brd}"/><rect x="64" y="10" width="1" height="36" fill="${brd}"/>${led("L",14,14,lit,dim)}${led(String(s.tier),38,14,lit,dim)}${cells}<g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11"><text x="200" y="24" fill="${lit}" font-weight="700">${mTxt}</text><text x="284" y="24" fill="${mut}">│</text><text x="296" y="24" fill="${fg}" font-weight="600">${cnT}</text><text x="74" y="43" fill="${mut}" font-size="10">PoHA · 杠杆 ${s.lev} │ Zero-Network</text><text x="378" y="43" fill="${mut}" font-size="10" text-anchor="end">#${s.sig}</text></g></svg>`;
+      }
+      const f=Math.max(1,Math.min(16,Math.round(16*pct/100)));
+      lastHud=`[PoHA L${s.tier}] ${"█".repeat(f)}${"░".repeat(16-f)} ${mTxt} │ Lev ${s.lev} │ ${s.tier}级·${cnT}\n✓ Zero-Network Local Audit │ ✓ Tamper-Evident #${s.sig}`;
+      const st=document.getElementById("stage");
+      st.className="preview-stage"+(dark?"":" light-canvas");
+      st.innerHTML=lastSvg;
+      document.getElementById("hudBox").textContent=lastHud;
+    }
+    document.querySelectorAll("#styleSeg button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#styleSeg button").forEach(x=>x.classList.remove("active"));b.classList.add("active");curStyle=b.dataset.style;render();});
+    document.querySelectorAll("#themeSeg button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#themeSeg button").forEach(x=>x.classList.remove("active"));b.classList.add("active");curTheme=b.dataset.theme;render();});
+    document.getElementById("humanTxt").oninput=render; document.getElementById("outTxt").oninput=render;
+    const flash=m=>{const t=document.getElementById("toast");t.textContent=m;setTimeout(()=>t.textContent="",2000);};
+    document.getElementById("btnSvg").onclick=()=>{navigator.clipboard.writeText(lastSvg);flash("已复制 SVG！");};
+    document.getElementById("btnHud").onclick=()=>{navigator.clipboard.writeText(lastHud);flash("已复制终端点阵条！");};
+    document.getElementById("btnPng").onclick=()=>{
+      const img=new Image(), blob=new Blob([lastSvg],{type:"image/svg+xml;charset=utf-8"}), url=URL.createObjectURL(blob);
+      img.onload=()=>{const c=document.createElement("canvas");c.width=img.width*2;c.height=img.height*2;const ctx=c.getContext("2d");ctx.scale(2,2);ctx.drawImage(img,0,0);URL.revokeObjectURL(url);const a=document.createElement("a");a.download=`poha-energy-${curStyle}.png`;a.href=c.toDataURL("image/png");a.click();flash("已导出 2x PNG！");};
+      img.src=url;
+    };
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+"""Multi-size Swiss & Dot-Matrix Energy Label SVG renderers (micro / dot / stamp / card)."""
+
+from __future__ import annotations
+
+import html
+from typing import Any
+
+from .dot_matrix import TIER_PALETTE, render_dot_hud_svg
+
+BAR_ROWS: tuple[tuple[int, str, int, str, str], ...] = (
+    (1, "#059669", 84, "1 统帅领航", "1 SOVEREIGN"),
+    (2, "#10B981", 108, "2 精炼共创", "2 CRAFTED"),
+    (3, "#F59E0B", 132, "3 人机均衡", "3 BALANCED"),
+    (4, "#F97316", 156, "4 算力注水", "4 DILUTED"),
+    (5, "#DC2626", 180, "5 纯电空转", "5 HOLLOW"),
+)
+
+
+def _esc(val: str) -> str:
+    return html.escape(str(val), quote=True)
+
+
+def _trunc(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def render_inline_badge_svg(result: dict[str, Any], lang: str = "en", theme: str = "dark") -> str:
+    """Style `micro`: 20px tall GitHub/Notion inline pill with geometric vector bolt & 5-dot meter."""
+    tier = int(result["tier"])
+    dark_lit, light_lit, tag_en = TIER_PALETTE[tier]
+    accent = dark_lit if theme != "light" else light_lit
+    left_bg = "#0F172A" if theme != "light" else "#1E293B"
+    if result.get("mode") == "coauth":
+        hp = result["human_sovereign_pct"]
+        right = f"L{tier} · {hp}% 主权" if lang == "zh" else f"L{tier} · {hp}% Human"
+    else:
+        right = f"L{tier} · {result['label_cn'].split('·')[-1].strip()}" if lang == "zh" else f"L{tier} · {tag_en}"
+
+    dots = "".join(
+        f'<circle cx="{68 + i * 6}" cy="10" r="2" fill="{accent if i < (6 - tier) else "#475569"}"/>'
+        for i in range(5)
+    )
+    lw = 102
+    rw = max(88, len(right) * 7 + 20)
+    total = lw + rw
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{total}" height="20" viewBox="0 0 {total} 20" role="img" aria-label="PoHA {right}">
+  <rect width="{lw}" height="20" rx="4" fill="{left_bg}"/>
+  <rect x="{lw - 4}" width="{rw + 4}" height="20" rx="4" fill="{accent}"/>
+  <rect x="{lw - 4}" width="4" height="20" fill="{accent}"/>
+  <path d="M11 3.5L6.8 10.5H10.2L9.2 16.5L13.8 9.2H10.3L11 3.5Z" fill="{accent}"/>
+  <text x="19" y="13.5" fill="#F8FAFC" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" font-weight="700">PoHA</text>
+  {dots}
+  <text x="{lw + rw // 2}" y="13.5" fill="#091E16" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="10.5" font-weight="800" text-anchor="middle">{_esc(right)}</text>
+</svg>
+"""
+
+
+def _theme_tokens(theme: str) -> tuple[str, str, str, str]:
+    if theme == "dark":
+        return "#0D1117", "#F8FAFC", "#8B949E", "#30363D"
+    return "#FFFFFF", "#0F172A", "#64748B", "#CBD5E1"
+
+
+def _stamp_metric_text(result: dict[str, Any], lang: str, tag_en: str) -> str:
+    if result.get("mode") == "coauth":
+        return f"HUMAN {result['human_sovereign_pct']}% · {result.get('sovereign_leverage_ratio', '1:1')}"
+    return result["label_cn"].split("·")[-1].strip() if lang == "zh" else tag_en
+
+
+def render_stamp_svg(result: dict[str, Any], lang: str = "bi", theme: str = "light") -> str:
+    """Style `stamp`: Compact 236x108 Swiss corner spec plate for PPT slides & PDF colophons."""
+    tier = int(result["tier"])
+    bg, fg, muted, dark_brd = _theme_tokens(theme)
+    border = dark_brd if theme == "dark" else "#0F172A"
+    dark_lit, light_lit, tag_en = TIER_PALETTE[tier]
+    active_c = dark_lit if theme == "dark" else light_lit
+
+    mini_bars = "".join(
+        f'<rect x="14" y="{30 + (lv - 1) * 11}" width="{w // 2 + 16}" height="8" rx="1.5" fill="{color}" opacity="{"1" if lv == tier else "0.28"}"/>'
+        for lv, color, w, _, _ in BAR_ROWS
+    )
+    metric = _stamp_metric_text(result, lang, tag_en)
+    short_sig = str(result.get("receipt", "GA-EL"))[-8:]
+    hdr = "绿轴人机能效标" if lang == "zh" else "POHA ENERGY STAMP"
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="236" height="108" viewBox="0 0 236 108" role="img" aria-label="PoHA Stamp L{tier}">
+  <rect x="1" y="1" width="234" height="106" rx="8" fill="{bg}" stroke="{border}" stroke-width="1.5"/>
+  <text x="14" y="20" fill="{fg}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" font-weight="800" letter-spacing="0.4">{_esc(hdr)}</text>
+  <text x="222" y="20" fill="{muted}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9" text-anchor="end">#{_esc(short_sig)}</text>
+  {mini_bars}
+  <rect x="136" y="30" width="86" height="52" rx="6" fill="{active_c}"/>
+  <text x="179" y="61" fill="#FFFFFF" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="24" font-weight="900" text-anchor="middle">L{tier}</text>
+  <text x="179" y="76" fill="#FFFFFF" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif" font-size="8.5" font-weight="700" text-anchor="middle">{_esc(tag_en)}</text>
+  <text x="14" y="98" fill="{fg}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" font-weight="700">{_esc(metric)}</text>
+</svg>
+"""
+
+
+def _card_bar_label(cn_lbl: str, en_lbl: str, lang: str) -> str:
+    if lang == "zh":
+        return cn_lbl
+    if lang == "en":
+        return en_lbl
+    return f"{cn_lbl} · {en_lbl.split()[1]}"
+
+
+def _render_card_bars(tier: int, lang: str, fg: str, bg: str) -> str:
+    bars: list[str] = []
+    for lv, color, width, cn_lbl, en_lbl in BAR_ROWS:
+        y = 44 + (lv - 1) * 22
+        txt = _card_bar_label(cn_lbl, en_lbl, lang)
+        bars.append(
+            f'<rect x="16" y="{y}" width="{width}" height="17" rx="3" fill="{color}" opacity="{"1" if lv == tier else "0.35"}"/>'
+            f'<text x="23" y="{y + 12}" fill="#FFFFFF" font-size="9.5" font-weight="700">{_esc(txt)}</text>'
+        )
+        if lv == tier:
+            bars.append(
+                f'<polygon points="214,{y + 8.5} 226,{y + 1} 320,{y + 1} 320,{y + 16} 226,{y + 16}" fill="{fg}"/>'
+                f'<text x="274" y="{y + 12}" fill="{bg}" font-size="10" font-weight="800" text-anchor="middle">LEVEL {lv}</text>'
+            )
+    return "".join(bars)
+
+
+def _card_footer_text(result: dict[str, Any], lang: str) -> str:
+    if result.get("mode") == "coauth":
+        hp = int(result["human_sovereign_pct"])
+        return f"Human 主权 {hp}% · AI {100 - hp}% ({result.get('sovereign_leverage_ratio', '1:1')})"
+    return _trunc(result["summary_cn" if lang != "en" else "summary_en"], 32)
+
+
+def render_appliance_svg(result: dict[str, Any], lang: str | None = None, theme: str = "light") -> str:
+    """Style `card`: Refined 336x198 Swiss grid 5-tier energy plate (half the size of legacy poster)."""
+    use_lang = lang or str(result.get("lang", "bi"))
+    tier = int(result["tier"])
+    bg, fg, muted, border = _theme_tokens(theme)
+    hdr_bg = "#161B22" if theme == "dark" else "#0F172A"
+    bars_svg = _render_card_bars(tier, use_lang, fg, bg)
+    foot_l = _card_footer_text(result, use_lang)
+    title = _trunc(str(result.get("title", "Deliverable")), 24)
+    receipt = _esc(str(result.get("receipt", "")))
+    hdr_txt = "绿轴 · 人机共创含金量能效标" if use_lang != "en" else "GREENAXIS · HUMAN-AI ENERGY LABEL"
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="336" height="198" viewBox="0 0 336 198" role="img" aria-label="GreenAxis Energy Label Tier {tier}">
+  <rect x="0.75" y="0.75" width="334.5" height="196.5" rx="10" fill="{bg}" stroke="{border}" stroke-width="1.5"/>
+  <path d="M1.5 10C1.5 5.3 5.3 1.5 10 1.5H326C330.7 1.5 334.5 5.3 334.5 10V32H1.5V10Z" fill="{hdr_bg}"/>
+  <text x="16" y="20.5" fill="#F8FAFC" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="11" font-weight="800">{_esc(hdr_txt)}</text>
+  <text x="320" y="20.5" fill="#94A3B8" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" text-anchor="end">{_esc(title)}</text>
+  <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif">
+    {bars_svg}
+    <line x1="16" y1="160" x2="320" y2="160" stroke="{border}" stroke-width="1"/>
+    <text x="16" y="175" fill="{fg}" font-size="10.5" font-weight="700">{_esc(foot_l)}</text>
+    <text x="16" y="189" fill="{muted}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="8.5">{receipt}</text>
+  </g>
+</svg>
+"""
+
+
+def render_badge(
+    result: dict[str, Any],
+    style: str = "dot",
+    theme: str = "dark",
+    lang: str = "bi",
+) -> str:
+    """Unified dispatcher across 4 visual sizes: `dot` (default), `micro`, `stamp`, `card`."""
+    if style in ("micro", "inline", "pill"):
+        return render_inline_badge_svg(result, lang=lang, theme=theme)
+    if style == "stamp":
+        return render_stamp_svg(result, lang=lang, theme=theme)
+    if style == "card":
+        return render_appliance_svg(result, lang=lang, theme=theme)
+    return render_dot_hud_svg(result, theme=theme, lang=lang)

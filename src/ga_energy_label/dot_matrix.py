@@ -1,0 +1,122 @@
+"""Claude-HUD inspired LED pixel dot-matrix SVG & terminal HUD renderer."""
+
+from __future__ import annotations
+
+import html
+from typing import Any
+
+# 5x7 bitmap glyphs for 'L' and digits '1'..'5'
+GLYPHS_5X7: dict[str, tuple[str, ...]] = {
+    "L": ("10000", "10000", "10000", "10000", "10000", "10000", "11111"),
+    "1": ("00100", "01100", "00100", "00100", "00100", "00100", "01110"),
+    "2": ("01110", "10001", "00001", "00110", "01000", "10000", "11111"),
+    "3": ("11110", "00001", "00001", "01110", "00001", "00001", "11110"),
+    "4": ("00010", "00110", "01010", "10010", "11111", "00010", "00010"),
+    "5": ("11111", "10000", "11110", "00001", "00001", "10001", "01110"),
+}
+
+TIER_PALETTE: dict[int, tuple[str, str, str]] = {
+    1: ("#10B981", "#059669", "SOVEREIGN"),
+    2: ("#34D399", "#059669", "CRAFTED"),
+    3: ("#F59E0B", "#D97706", "BALANCED"),
+    4: ("#F97316", "#EA580C", "DILUTED"),
+    5: ("#EF4444", "#DC2626", "HOLLOW"),
+}
+
+
+def _esc(val: str) -> str:
+    return html.escape(str(val), quote=True)
+
+
+def _render_led_glyph(ch: str, x0: int, y0: int, lit_color: str, dim_color: str) -> str:
+    rows = GLYPHS_5X7.get(ch, GLYPHS_5X7["1"])
+    rects: list[str] = []
+    for r_idx, row in enumerate(rows):
+        for c_idx, bit in enumerate(row):
+            fill = lit_color if bit == "1" else dim_color
+            rects.append(
+                f'<rect x="{x0 + c_idx * 4}" y="{y0 + r_idx * 4}" width="3" height="3" rx="0.6" fill="{fill}"/>'
+            )
+    return "".join(rects)
+
+
+def _render_stipple_bar(x0: int, y0: int, pct: int, lit_color: str, dim_color: str) -> str:
+    cols = 24
+    lit_cols = max(1, min(cols, round(cols * pct / 100.0)))
+    cells: list[str] = []
+    for col in range(cols):
+        fill = lit_color if col < lit_cols else dim_color
+        for row in range(4):
+            cells.append(
+                f'<rect x="{x0 + col * 5}" y="{y0 + row * 4}" width="3.4" height="2.8" rx="0.5" fill="{fill}"/>'
+            )
+    return "".join(cells)
+
+
+def _resolve_pct_and_meta(result: dict[str, Any], lang: str) -> tuple[int, str, str]:
+    tier = int(result["tier"])
+    if result.get("mode") == "coauth":
+        pct = int(result["human_sovereign_pct"])
+        lev = str(result.get("sovereign_leverage_ratio", "1:1"))
+        label = f"{pct}% 人类主权" if lang == "zh" else f"{pct}% Human"
+        sub = f"杠杆 {lev}" if lang == "zh" else f"Lev {lev}"
+        return pct, label, sub
+    pct = max(12, 108 - tier * 18)
+    _, _, tag_en = TIER_PALETTE[tier]
+    cn_short = result["label_cn"].split("·")[-1].strip()
+    label = cn_short if lang == "zh" else tag_en
+    sub = "纯度审计" if lang == "zh" else "Purity"
+    return pct, label, sub
+
+
+def render_dot_hud_svg(result: dict[str, Any], theme: str = "dark", lang: str = "bi") -> str:
+    """Render a compact 392x56 Claude-HUD style pixel dot-matrix strip SVG."""
+    tier = int(result["tier"])
+    dark_lit, light_lit, tag_en = TIER_PALETTE[tier]
+    is_dark = theme != "light"
+    bg = "#0D1117" if is_dark else "#F8FAFC"
+    border = "#262C36" if is_dark else "#CBD5E1"
+    fg = "#E6EDF3" if is_dark else "#0F172A"
+    muted = "#7D8590" if is_dark else "#64748B"
+    dim_dot = "#1F2630" if is_dark else "#E2E8F0"
+    lit = dark_lit if is_dark else light_lit
+
+    pct, primary_metric, sec_metric = _resolve_pct_and_meta(result, lang)
+    short_sig = str(result.get("receipt", "GA-EL-L1"))[-6:]
+    title_str = str(result.get("title", "Artifact"))[:20]
+    tier_word = result["label_cn"].split("·")[-1].strip() if lang == "zh" else tag_en
+
+    led_l = _render_led_glyph("L", 14, 14, lit, dim_dot)
+    led_n = _render_led_glyph(str(tier), 38, 14, lit, dim_dot)
+    bar = _render_stipple_bar(74, 13, pct, lit, dim_dot)
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="392" height="56" viewBox="0 0 392 56" role="img" aria-label="PoHA Energy L{tier} {primary_metric}">
+  <rect x="0.5" y="0.5" width="391" height="55" rx="8" fill="{bg}" stroke="{border}" stroke-width="1"/>
+  <rect x="64" y="10" width="1" height="36" fill="{border}"/>
+  {led_l}{led_n}
+  {bar}
+  <g font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11">
+    <text x="200" y="24" fill="{lit}" font-weight="700">{_esc(primary_metric)}</text>
+    <text x="284" y="24" fill="{muted}">│</text>
+    <text x="296" y="24" fill="{fg}" font-weight="600">{_esc(tier_word)}</text>
+    <text x="74" y="43" fill="{muted}" font-size="10">PoHA · {_esc(sec_metric)} │ {_esc(title_str)}</text>
+    <text x="378" y="43" fill="{muted}" font-size="10" text-anchor="end">#{_esc(short_sig)}</text>
+  </g>
+</svg>
+"""
+
+
+def render_terminal_hud(result: dict[str, Any], lang: str = "bi") -> str:
+    """Render a 2-line Claude-HUD style Unicode dot-matrix status bar for terminals & plain text."""
+    tier = int(result["tier"])
+    pct, primary_metric, sec_metric = _resolve_pct_and_meta(result, lang)
+    filled = max(1, min(16, round(16 * pct / 100.0)))
+    bar = "█" * filled + "░" * (16 - filled)
+    _, _, tag_en = TIER_PALETTE[tier]
+    verdict = result["label_cn"] if lang != "en" else f"Tier {tier} · {tag_en}"
+    short_sig = str(result.get("receipt", ""))[-12:]
+    notes = result.get("highlights_cn" if lang != "en" else "highlights_en") or []
+    first_note = notes[0].split("：")[0] if notes else "Local Verified"
+    line1 = f"[PoHA L{tier}] {bar} {primary_metric} │ {sec_metric} │ {verdict}"
+    line2 = f"✓ {first_note} │ ✓ Zero-Network │ ✓ Receipt #{short_sig}"
+    return f"{line1}\n{line2}"

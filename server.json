@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.greenaxis-ai/ga-energy-label",
+  "description": "Appliance-style 1-5 Tier Human-AI Co-Authorship & Content Purity Energy Label (SVG + Receipt)",
+  "status": "active",
+  "repository": {
+    "url": "https://github.com/greenaxis-ai/ga-energy-label",
+    "source": "github"
+  },
+  "version": "0.3.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "ga-energy-label",
+      "version": "0.3.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "runtimeHint": "uvx"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ga-energy-label"
+version = "0.3.0"
+description = "Real-time Claude Code Statusline HUD + Multi-Size SVG Energy Labels (dot/micro/stamp/card) + Zero-Dep MCP & Skill"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.9"
+authors = [
+  { name = "Green Axis (Wuxi) Technology Co., Ltd." }
+]
+keywords = [
+  "mcp",
+  "mcp-server",
+  "agent-skill",
+  "human-ai-collaboration",
+  "ai-governance",
+  "content-purity",
+  "provenance",
+  "poha"
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Quality Assurance"
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/greenaxis-ai/ga-energy-label"
+Repository = "https://github.com/greenaxis-ai/ga-energy-label"
+Issues = "https://github.com/greenaxis-ai/ga-energy-label/issues"
+
+[project.scripts]
+ga-energy-label = "ga_energy_label.cli:main"
+ga-energy-label-mcp = "ga_energy_label.mcp_server:run_stdio_server"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"

@@ -1,0 +1,13 @@
+{
+  "name": "ga-energy-label",
+  "description": "Human-AI Co-Authorship 5-Tier Energy Label — Claude-HUD dot-matrix strip, micro pill, PPT stamp & zero-dep MCP",
+  "version": "0.3.0",
+  "author": {
+    "name": "Green Axis (Wuxi) Technology Co., Ltd.",
+    "url": "https://github.com/greenaxis-ai"
+  },
+  "homepage": "https://github.com/greenaxis-ai/ga-energy-label",
+  "repository": "https://github.com/greenaxis-ai/ga-energy-label",
+  "license": "Apache-2.0",
+  "keywords": ["hud", "badge", "energy-label", "claude-code", "mcp", "poha"]
+}

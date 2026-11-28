@@ -1,0 +1,38 @@
+name: "GreenAxis Human-AI Energy Label"
+description: "Audit Markdown/PPTX/DOCX deliverables into Tier 1-5 Energy Efficiency & post a Claude-HUD dot-matrix summary."
+author: "Green Axis (Wuxi) Technology Co., Ltd."
+branding:
+  icon: "zap"
+  color: "green"
+inputs:
+  file:
+    description: "Path to file (.md/.txt/.pptx/.docx) to grade"
+    required: true
+  style:
+    description: "Sticker style: dot (default), micro, stamp, card"
+    required: false
+    default: "dot"
+  svg_out:
+    description: "Optional output SVG path"
+    required: false
+    default: ""
+runs:
+  using: "composite"
+  steps:
+    - name: Run ga-energy-label
+      shell: bash
+      run: |
+        SVG_ARG=""
+        if [ -n "${{ inputs.svg_out }}" ]; then
+          SVG_ARG="--svg ${{ inputs.svg_out }}"
+        fi
+        HUD_OUT=$(PYTHONPATH="${{ github.action_path }}/src" python3 -m ga_energy_label.cli "${{ inputs.file }}" --style "${{ inputs.style }}" $SVG_ARG)
+        echo "$HUD_OUT"
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          {
+            echo "### ⚡ Human-AI Energy Label"
+            echo '```text'
+            echo "$HUD_OUT"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
