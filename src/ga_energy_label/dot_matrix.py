@@ -119,4 +119,8 @@ def render_terminal_hud(result: dict[str, Any], lang: str = "bi") -> str:
     first_note = notes[0].split("：")[0] if notes else "Local Verified"
     line1 = f"[PoHA L{tier}] {bar} {primary_metric} │ {sec_metric} │ {verdict}"
     line2 = f"✓ {first_note} │ ✓ Zero-Network │ ✓ Receipt #{short_sig}"
-    return f"{line1}\n{line2}"
+    slops = result.get("slop_lines") or []
+    if not slops:
+        return f"{line1}\n{line2}"
+    hints = [f"  ⚠ L{item['line']}: {item['reason']} -> {item['snippet']}" for item in slops[:2]]
+    return "\n".join([line1, line2, *hints])

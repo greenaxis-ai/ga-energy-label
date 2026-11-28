@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -20,6 +21,12 @@ from .lexicon import (
 )
 
 RECEIPT_SALT = "greenaxis-ai:energy-label:v1"
+AI_CONTRAST_RE = re.compile(
+    r"(?:不是[^，。；\n]{1,20}而是|不仅[^，。；\n]{1,24}而且|not\s+(?:just|only)\b[^.!?\n]{1,40}\bbut\b|it'?s\s+not\s+about\b)",
+    re.IGNORECASE,
+)
+BOLD_COLON_RE = re.compile(r"^\s*[-*•]?\s*\*\*[^*\n]{2,24}\*\*\s*[:：]", re.MULTILINE)
+SPECIFIC_CODE_RE = re.compile(r"(?:`[^`\n]{2,40}`|\b[a-zA-Z0-9_]+/[a-zA-Z0-9_./-]+\b|\b\d{2,}\b)")
 
 
 def _norm_len(text: str) -> int:
@@ -34,20 +41,46 @@ def _clamp(val: float, lo: float = 0.0, hi: float = 100.0) -> float:
     return max(lo, min(hi, val))
 
 
+def _structural_slop_hits(text: str) -> float:
+    contrasts = len(AI_CONTRAST_RE.findall(text))
+    bold_walls = max(0, len(BOLD_COLON_RE.findall(text)) - 3)
+    em_dashes = max(0, text.count("——") + text.count(" — ") - 2)
+    return contrasts * 1.2 + bold_walls * 0.6 + em_dashes * 0.5
+
+
+def scan_slop_lines(text: str, max_items: int = 3) -> list[dict[str, Any]]:
+    """Pinpoint exact line numbers containing AI stock clichés or formulaic contrast crutches."""
+    findings: list[dict[str, Any]] = []
+    for idx, raw_ln in enumerate(text.splitlines(), start=1):
+        ln = raw_ln.strip()
+        if not ln:
+            continue
+        low = ln.lower()
+        hit_terms = [t for t in AI_CLICHE_TERMS if t in low]
+        if hit_terms:
+            findings.append({"line": idx, "reason": f"AI cliché ({', '.join(hit_terms[:2])})", "snippet": ln[:68]})
+        elif AI_CONTRAST_RE.search(ln):
+            findings.append({"line": idx, "reason": "Formulaic not-X-but-Y contrast", "snippet": ln[:68]})
+        if len(findings) >= max_items:
+            break
+    return findings
+
+
 def _compute_purity_signals(text: str) -> dict[str, float]:
     lower = text.lower()
-    scale = max(0.28, _norm_len(text) / 500.0)
-    cliche_rate = _count_hits(lower, AI_CLICHE_TERMS) / scale
+    scale = max(0.18, _norm_len(text) / 500.0)
+    cliche_rate = (_count_hits(lower, AI_CLICHE_TERMS) + _structural_slop_hits(text)) / scale
     boundary_rate = _count_hits(lower, BOUNDARY_MARKERS) / scale
     decision_rate = _count_hits(lower, DECISION_MARKERS) / scale
-    anchor_rate = (len(UNIT_ANCHOR_RE.findall(text)) + len(STD_OR_CODE_RE.findall(text))) / scale
+    spec_hits = len(UNIT_ANCHOR_RE.findall(text)) + len(STD_OR_CODE_RE.findall(text)) + 0.5 * len(SPECIFIC_CODE_RE.findall(text))
+    anchor_rate = spec_hits / scale
 
-    purity = _clamp(100.0 - cliche_rate * 16.0)
+    purity = _clamp(100.0 - cliche_rate * 15.0)
     boundary = _clamp(boundary_rate * 18.0)
     anchoring = _clamp(anchor_rate * 14.0)
-    decisiveness = _clamp(decision_rate * 14.0)
-    composite = 0.32 * purity + 0.28 * boundary + 0.24 * anchoring + 0.16 * decisiveness
-    if _norm_len(text) < 40:
+    decisiveness = _clamp(decision_rate * 15.0)
+    composite = 0.36 * purity + 0.24 * boundary + 0.24 * anchoring + 0.16 * decisiveness
+    if _norm_len(text) < 16 and boundary_rate == 0 and anchor_rate == 0:
         composite = min(composite, 38.0)
     return {
         "purity": purity,
@@ -150,6 +183,7 @@ def grade_artifact(text: str, title: str = "Untitled Artifact", lang: str = "bi"
         "summary_en": meta["en_tag"],
         "highlights_cn": _diagnostic_notes(sig, "zh"),
         "highlights_en": _diagnostic_notes(sig, "en"),
+        "slop_lines": scan_slop_lines(cleaned),
         "char_count": _norm_len(cleaned),
         "content_sha256": digest,
         "receipt": receipt,
@@ -239,6 +273,7 @@ def grade_coauthorship(
         "scoring_basis_en": "Non-wordcount rubric (concept origination, course-corrections, redlines & leverage)",
         "highlights_cn": _diagnostic_notes(art_sig, "zh"),
         "highlights_en": _diagnostic_notes(art_sig, "en"),
+        "slop_lines": scan_slop_lines(o_clean),
         "content_sha256": digest,
         "receipt": receipt,
         "graded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

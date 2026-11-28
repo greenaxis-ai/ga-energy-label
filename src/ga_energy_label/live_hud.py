@@ -21,15 +21,28 @@ TIER_ANSI: dict[int, tuple[str, str]] = {
 }
 
 
-def _extract_msg_text(content: Any) -> str:
+import re
+
+SYS_TAG_RE = re.compile(r"<(?:system-reminder|local-command|command-name|ide_[^>]*)>.*?</(?:system-reminder|local-command|command-name|ide_[^>]*)>", flags=re.DOTALL)
+
+
+def _extract_item_text(item: dict[str, Any], role: str) -> str:
+    itype = item.get("type")
+    if itype == "text":
+        return SYS_TAG_RE.sub("", str(item.get("text", ""))).strip()
+    if role == "assistant" and itype == "tool_use":
+        inp = item.get("input") or {}
+        vals = [inp[k].strip() for k in ("content", "new_string", "replacement", "command") if isinstance(inp.get(k), str) and inp[k].strip()]
+        return "\n".join(vals)
+    return ""
+
+
+def _extract_msg_text(content: Any, role: str = "") -> str:
     if isinstance(content, str):
-        return content.strip()
+        cleaned = SYS_TAG_RE.sub("", content).strip()
+        return "" if cleaned.startswith("<") and cleaned.endswith(">") else cleaned
     if isinstance(content, list):
-        parts = [
-            str(item.get("text", "")).strip()
-            for item in content
-            if isinstance(item, dict) and item.get("type") == "text"
-        ]
+        parts = [_extract_item_text(it, role) for it in content if isinstance(it, dict)]
         return "\n".join(p for p in parts if p)
     return ""
 
@@ -43,7 +56,7 @@ def _parse_transcript_line(ln: str) -> tuple[str, str]:
         return "", ""
     msg = obj.get("message") or {}
     role = str(msg.get("role") or obj.get("type") or "")
-    txt = _extract_msg_text(msg.get("content"))
+    txt = _extract_msg_text(msg.get("content"), role=role)
     if not txt or txt.startswith(("<local-command", "<command-name>")):
         return "", ""
     return role, txt
