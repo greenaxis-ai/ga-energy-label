@@ -8,11 +8,11 @@ from typing import Any
 from .dot_matrix import TIER_PALETTE, render_dot_hud_svg
 
 BAR_ROWS: tuple[tuple[int, str, int, str, str], ...] = (
-    (1, "#059669", 84, "1 统帅领航", "1 SOVEREIGN"),
-    (2, "#10B981", 108, "2 精炼共创", "2 CRAFTED"),
-    (3, "#F59E0B", 132, "3 人机均衡", "3 BALANCED"),
-    (4, "#F97316", 156, "4 算力注水", "4 DILUTED"),
-    (5, "#DC2626", 180, "5 纯电空转", "5 HOLLOW"),
+    (1, "#059669", 84, "1 本源级", "1 ORIGIN"),
+    (2, "#10B981", 108, "2 精研级", "2 CRAFTED"),
+    (3, "#F59E0B", 132, "3 均衡级", "3 BALANCED"),
+    (4, "#F97316", 156, "4 稀释级", "4 DILUTED"),
+    (5, "#DC2626", 180, "5 无源级", "5 HOLLOW"),
 )
 
 
@@ -32,7 +32,7 @@ def render_inline_badge_svg(result: dict[str, Any], lang: str = "en", theme: str
     left_bg = "#0F172A" if theme != "light" else "#1E293B"
     if result.get("mode") == "coauth":
         hp = result["human_sovereign_pct"]
-        right = f"L{tier} · {hp}% 主权" if lang == "zh" else f"L{tier} · {hp}% Human"
+        right = f"L{tier} · {hp}% 本源" if lang == "zh" else f"L{tier} · {hp}% Origin"
     else:
         right = f"L{tier} · {result['label_cn'].split('·')[-1].strip()}" if lang == "zh" else f"L{tier} · {tag_en}"
 
@@ -63,7 +63,9 @@ def _theme_tokens(theme: str) -> tuple[str, str, str, str]:
 
 def _stamp_metric_text(result: dict[str, Any], lang: str, tag_en: str) -> str:
     if result.get("mode") == "coauth":
-        return f"HUMAN {result['human_sovereign_pct']}% · {result.get('sovereign_leverage_ratio', '1:1')}"
+        hp = result["human_sovereign_pct"]
+        lev = result.get("sovereign_leverage_ratio", "1:1")
+        return f"本源 {hp}% · 倍增 {lev}" if lang == "zh" else f"ORIGIN {hp}% · AMP {lev}"
     return result["label_cn"].split("·")[-1].strip() if lang == "zh" else tag_en
 
 
@@ -81,7 +83,7 @@ def render_stamp_svg(result: dict[str, Any], lang: str = "bi", theme: str = "lig
     )
     metric = _stamp_metric_text(result, lang, tag_en)
     short_sig = str(result.get("receipt", "GA-EL"))[-8:]
-    hdr = "绿轴人机能效标" if lang == "zh" else "POHA ENERGY STAMP"
+    hdr = "绿轴本源能效标" if lang == "zh" else "POHA ENERGY STAMP"
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="236" height="108" viewBox="0 0 236 108" role="img" aria-label="PoHA Stamp L{tier}">
   <rect x="1" y="1" width="234" height="106" rx="8" fill="{bg}" stroke="{border}" stroke-width="1.5"/>
   <text x="14" y="20" fill="{fg}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" font-weight="800" letter-spacing="0.4">{_esc(hdr)}</text>
@@ -123,7 +125,10 @@ def _render_card_bars(tier: int, lang: str, fg: str, bg: str) -> str:
 def _card_footer_text(result: dict[str, Any], lang: str) -> str:
     if result.get("mode") == "coauth":
         hp = int(result["human_sovereign_pct"])
-        return f"Human 主权 {hp}% · AI {100 - hp}% ({result.get('sovereign_leverage_ratio', '1:1')})"
+        lev = result.get("sovereign_leverage_ratio", "1:1")
+        if lang == "en":
+            return f"Origin {hp}% · AI {100 - hp}% (Amp {lev})"
+        return f"本源 {hp}% · AI {100 - hp}% (倍增 {lev})"
     return _trunc(result["summary_cn" if lang != "en" else "summary_en"], 32)
 
 
@@ -137,7 +142,7 @@ def render_appliance_svg(result: dict[str, Any], lang: str | None = None, theme:
     foot_l = _card_footer_text(result, use_lang)
     title = _trunc(str(result.get("title", "Deliverable")), 24)
     receipt = _esc(str(result.get("receipt", "")))
-    hdr_txt = "绿轴 · 人机共创含金量能效标" if use_lang != "en" else "GREENAXIS · HUMAN-AI ENERGY LABEL"
+    hdr_txt = "绿轴 · 人机共创本源能效标" if use_lang != "en" else "GREENAXIS · HUMAN-AI ENERGY LABEL"
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="336" height="198" viewBox="0 0 336 198" role="img" aria-label="GreenAxis Energy Label Tier {tier}">
   <rect x="0.75" y="0.75" width="334.5" height="196.5" rx="10" fill="{bg}" stroke="{border}" stroke-width="1.5"/>

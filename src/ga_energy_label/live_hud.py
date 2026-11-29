@@ -13,11 +13,11 @@ from .scorer import grade_coauthorship
 ANSI_RESET = "\x1b[0m"
 ANSI_DIM = "\x1b[2m"
 TIER_ANSI: dict[int, tuple[str, str]] = {
-    1: ("\x1b[38;2;16;185;129m", "统帅领航"),
-    2: ("\x1b[38;2;52;211;153m", "精炼共创"),
-    3: ("\x1b[38;2;245;158;11m", "人机均衡"),
-    4: ("\x1b[38;2;249;115;22m", "算力注水"),
-    5: ("\x1b[38;2;239;68;68m", "纯电空转"),
+    1: ("\x1b[38;2;16;185;129m", "本源级"),
+    2: ("\x1b[38;2;52;211;153m", "精研级"),
+    3: ("\x1b[38;2;245;158;11m", "均衡级"),
+    4: ("\x1b[38;2;249;115;22m", "稀释级"),
+    5: ("\x1b[38;2;239;68;68m", "无源级"),
 }
 
 
@@ -82,7 +82,7 @@ def parse_session_transcript(jsonl_path: str | Path, max_bytes: int = 262_144) -
 def format_live_ansi_line(human_txt: str, ai_txt: str, turns: int, lang: str = "zh") -> str:
     """Format a 1-line ANSI colored dot-matrix bar for Claude Code real-time statusLine."""
     if not human_txt or not ai_txt:
-        msg = "等待首轮对话后实时测算主权能效…" if lang != "en" else "Waiting for first turn…"
+        msg = "等待首轮对话后实时测算本源能效…" if lang != "en" else "Waiting for first turn…"
         return f"{ANSI_DIM}[PoHA HUD] ░░░░░░░░░░░░ {msg}{ANSI_RESET}"
 
     res = grade_coauthorship(human_txt, ai_txt, title="Live Session", lang=lang)
@@ -94,8 +94,8 @@ def format_live_ansi_line(human_txt: str, ai_txt: str, turns: int, lang: str = "
     filled = max(1, min(12, round(12 * hp / 100.0)))
     bar = f"{color}{'█' * filled}{ANSI_RESET}{ANSI_DIM}{'░' * (12 - filled)}{ANSI_RESET}"
     if lang == "en":
-        return f"{color}[PoHA L{tier}]{ANSI_RESET} {bar} {color}{hp}% Human{ANSI_RESET} {ANSI_DIM}│{ANSI_RESET} Lev {lev} {ANSI_DIM}│{ANSI_RESET} {en_tag} {ANSI_DIM}({turns}t){ANSI_RESET}"
-    return f"{color}[PoHA L{tier}]{ANSI_RESET} {bar} {color}{hp}% 主权{ANSI_RESET} {ANSI_DIM}│{ANSI_RESET} 杠杆 {lev} {ANSI_DIM}│{ANSI_RESET} {tier}级·{cn_tag} {ANSI_DIM}({turns}轮){ANSI_RESET}"
+        return f"{color}[PoHA L{tier}]{ANSI_RESET} {bar} {color}{hp}% Origin{ANSI_RESET} {ANSI_DIM}│{ANSI_RESET} Amp {lev} {ANSI_DIM}│{ANSI_RESET} {en_tag} {ANSI_DIM}({turns}t){ANSI_RESET}"
+    return f"{color}[PoHA L{tier}]{ANSI_RESET} {bar} {color}{hp}% 本源{ANSI_RESET} {ANSI_DIM}│{ANSI_RESET} 倍增 {lev} {ANSI_DIM}│{ANSI_RESET} {tier}级·{cn_tag} {ANSI_DIM}({turns}轮){ANSI_RESET}"
 
 
 def _run_chained_command(chain_cmd: str, raw_stdin: bytes) -> None:

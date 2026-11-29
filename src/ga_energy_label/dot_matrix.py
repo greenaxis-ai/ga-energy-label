@@ -16,7 +16,7 @@ GLYPHS_5X7: dict[str, tuple[str, ...]] = {
 }
 
 TIER_PALETTE: dict[int, tuple[str, str, str]] = {
-    1: ("#10B981", "#059669", "SOVEREIGN"),
+    1: ("#10B981", "#059669", "ORIGIN"),
     2: ("#34D399", "#059669", "CRAFTED"),
     3: ("#F59E0B", "#D97706", "BALANCED"),
     4: ("#F97316", "#EA580C", "DILUTED"),
@@ -58,8 +58,8 @@ def _resolve_pct_and_meta(result: dict[str, Any], lang: str) -> tuple[int, str, 
     if result.get("mode") == "coauth":
         pct = int(result["human_sovereign_pct"])
         lev = str(result.get("sovereign_leverage_ratio", "1:1"))
-        label = f"{pct}% 人类主权" if lang == "zh" else f"{pct}% Human"
-        sub = f"杠杆 {lev}" if lang == "zh" else f"Lev {lev}"
+        label = f"{pct}% 本源" if lang == "zh" else f"{pct}% Origin"
+        sub = f"倍增 {lev}" if lang == "zh" else f"Amp {lev}"
         return pct, label, sub
     pct = max(12, 108 - tier * 18)
     _, _, tag_en = TIER_PALETTE[tier]

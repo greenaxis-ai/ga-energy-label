@@ -4,10 +4,10 @@
 
 [![CI](https://github.com/greenaxis-ai/ga-energy-label/actions/workflows/ci.yml/badge.svg)](https://github.com/greenaxis-ai/ga-energy-label/actions/workflows/ci.yml) ![PoHA L1 Micro Pill](./assets/demo-micro-zh.svg) ![零第三方依赖](https://img.shields.io/badge/依赖-0%20(Python标准库)-brightgreen) ![开源协议](https://img.shields.io/badge/协议-Apache--2.0-blue) ![实时HUD+MCP](https://img.shields.io/badge/Claude%20Code-实时状态栏%20%2B%20MCP-10b981)
 
-> **大模型时代，按字数算工作量早就失效了。** 决策者 300 字语音里定下的 4 条死红线、3 次方向急刹车与明确签字归责，主权含金量远胜 AI 扩写的 2 万字排比空话。
+> **大模型时代，按字数算工作量早就失效了。** 决策者 300 字语音里定下的 4 条死红线、3 次方向急刹车与明确签字归责，本源含金量远胜 AI 扩写的 2 万字排比空话。
 >
 > `ga-energy-label` **零第三方依赖、100% 零外网纯本地运行**（CI 内置禁网 `no-socket` 单测自证），严格区分两条工作流：
-> 1. **实时过程遥测（Claude Code `statusLine` 插件）**：每聊完一轮直接读取本机 `.jsonl` 真实交互日志，在输入框下方刷新 `[PoHA L1] ██████████░░ 85% 主权 │ 杠杆 1:9.2 │ 1级·统帅领航`（保留原有 `claude-hud` 并排显示）。
+> 1. **实时过程遥测（Claude Code `statusLine` 插件）**：每聊完一轮直接读取本机 `.jsonl` 真实交互日志，在输入框下方刷新 `[PoHA L1] ██████████░░ 85% 本源 │ 倍增 1:9.2 │ 1级·本源级`（保留原有 `claude-hud` 并排显示）。
 > 2. **完稿去水自检与快照贴纸（MCP + Skill + CLI + Action + 网页工作台）**：直读 `.md / .pptx / .docx / .txt`，精准标出 AI 套话所在行号，输出 **4 种克制尺寸 SVG 贴纸** 及 `GA-EL-...` 本地 SHA-256 快照回执码。
 
 ![Tier 1 Dot-Matrix HUD](./assets/demo-dot-dark-zh.svg)
@@ -43,7 +43,7 @@ ga-energy-label setup --lang zh
 ### 场景 1：在 Claude Code 里 —— 输入框底下每轮自动实时跳动
 ```text
 [Opus] │ my-project git:(main)                                      ← 原有 claude-hud 完整保留
-[PoHA L1] ██████████░░ 85% 主权 │ 杠杆 1:8.6 │ 1级·统帅领航 (6轮)   ← 实时人机主权能效条
+[PoHA L1] ██████████░░ 85% 本源 │ 倍增 1:8.6 │ 1级·本源级 (6轮)      ← 实时人机本源能效条
 ```
 
 ### 场景 2：在 AI 编程与对话工具里（Antigravity / Cursor / Codex / Kimi）—— 说一句话就盖章
@@ -76,10 +76,10 @@ ga-energy-label ./技术方案.md --stamp
 # 给 PPT 或 Word 生成右下角浅色工业铭牌：
 ga-energy-label ./汇报演示.pptx --style stamp --theme light --svg ./ppt角标.svg
 
-# 测算「人 vs AI」非字数主权权重比：
+# 测算「人 vs AI」非字数本源权重比：
 ga-energy-label coauth --human-file ./原始批注.md --output-file ./终稿.md --svg ./hud.svg
 
-# CI 门禁：若出现 4 级或 5 级注水直接返回退出码 3 拦截：
+# CI 门禁：若出现 4 级稀释或 5 级无源空话直接返回退出码 3 拦截：
 ga-energy-label ./终稿.md --fail-on-tier 4
 
 # 本地核验文档自打标后是否被改动过一个字：

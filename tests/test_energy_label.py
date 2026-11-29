@@ -126,7 +126,20 @@ def test_live_claude_statusline_parser_and_ansi_bar(tmp_path: Path) -> None:
     h_txt, a_txt, turns = parse_session_transcript(sess)
     assert turns == 1 and "10 ms" in h_txt and "RFC 6585" in a_txt
     ansi_bar = format_live_ansi_line(h_txt, a_txt, turns, lang="zh")
-    assert "[PoHA L1]" in ansi_bar and "主权" in ansi_bar
+    assert "[PoHA L1]" in ansi_bar and "本源" in ansi_bar
+
+
+def test_english_svgs_and_demo_assets_have_zero_cjk() -> None:
+    cjk_re = re.compile(r"[\u4e00-\u9fff]")
+    co = grade_coauthorship("Drop queue; fail-closed 10 ms; owner sign-off.", SOVEREIGN_DOC, title="Gateway Spec", lang="en")
+    art = grade_artifact(SOVEREIGN_DOC, title="Gateway Spec", lang="en")
+    for payload in (co, art):
+        for style in ("dot", "micro", "stamp", "card"):
+            svg = render_badge(payload, style=style, theme="light", lang="en")
+            assert not cjk_re.search(svg), f"Unexpected CJK in en/{style}: {svg}"
+    for name in ("demo-card-en.svg", "demo-dot-dark.svg", "demo-dot-light.svg", "demo-micro.svg", "demo-stamp.svg", "demo-slop-dot.svg"):
+        txt = (REPO_ROOT / "assets" / name).read_text(encoding="utf-8")
+        assert not cjk_re.search(txt), f"Unexpected CJK in assets/{name}"
 
 
 def test_counterexample_keyword_stuffing_blocked_and_short_specs_preserved(tmp_path: Path) -> None:

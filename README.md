@@ -9,7 +9,7 @@
 > **Word count is dead in the LLM era.** A 250-word founder memo defining 4 hard non-goals, 3 course-corrections, and explicit human sign-off carries far more decision sovereignty than 15,000 words of AI filler.
 >
 > `ga-energy-label` runs **100% locally with zero third-party dependencies and zero network calls** (verified by an offline no-socket test in CI) across two distinct, clearly separated engines:
-> 1. **Session Process Telemetry (`Claude Code statusLine`)**: Reads your live `.jsonl` session transcript after each turn to render `[PoHA L1] ██████████░░ 85% Human │ Lev 1:9.2 │ SOVEREIGN` underneath your prompt box (preserving `claude-hud` if already installed).
+> 1. **Session Process Telemetry (`Claude Code statusLine`)**: Reads your live `.jsonl` session transcript after each turn to render `[PoHA L1] ██████████░░ 85% Origin │ Amp 1:9.2 │ ORIGIN` underneath your prompt box (preserving `claude-hud` if already installed).
 > 2. **Deliverable AI-Slop Linter & Snapshot Stamper (`MCP + Skill + CLI + Action + Browser Studio`)**: Audits `.md`, `.pptx`, `.docx`, `.txt`, or `.pdf` deliverables into **4 compact SVG sticker sizes** (`dot`, `micro`, `stamp`, `card`), pinpoints exact AI cliché lines, and computes a deterministic SHA-256 snapshot receipt.
 
 ![Tier 1 Dot-Matrix HUD](./assets/demo-dot-dark.svg)
@@ -45,7 +45,7 @@ Claude Code Marketplace:
 ### A. Real-Time Session Telemetry Inside Claude Code
 ```text
 [Opus] │ my-project git:(main)                                      ← existing claude-hud (preserved!)
-[PoHA L1] ██████████░░ 85% Human │ Lev 1:8.6 │ SOVEREIGN (6t)       ← live Human-AI Energy HUD
+[PoHA L1] ██████████░░ 85% Origin │ Amp 1:8.6 │ ORIGIN (6t)          ← live Human-AI Energy HUD
 ```
 
 ### B. 4 Built-In Sticker Sizes for Docs, Slides & Repos
@@ -101,7 +101,7 @@ In `.github/workflows/energy.yml`:
 
 | Tier | Badge | Verdict |
 | :--- | :--- | :--- |
-| **L1** | `SOVEREIGN` | Crisp human thesis, explicit non-goals/redlines, measurable units & owners, minimal AI filler. |
+| **L1** | `ORIGIN` | Crisp human thesis, explicit non-goals/redlines, measurable units & owners, minimal AI filler. |
 | **L2** | `CRAFTED` | Clear human framing & domain constraints; disciplined AI structural amplification. |
 | **L3** | `BALANCED` | Standard co-drafting; functional structure, needs tighter redlines or concrete anchors. |
 | **L4** | `DILUTED` | Elevated LLM buzzwords, bare keyword stuffing, or weak negative boundaries. |

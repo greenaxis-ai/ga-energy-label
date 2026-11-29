@@ -288,7 +288,7 @@ def grade_coauthorship(
         "human_sovereign_pct": human_pct,
         "ai_amplification_pct": ai_pct,
         "sovereign_leverage_ratio": f"1:{leverage}",
-        "scoring_basis_cn": "非字数权重（按原创概念锚、纠偏急刹车、负向边界与统帅杠杆综合评定）",
+        "scoring_basis_cn": "非字数权重（按原创概念锚、纠偏急刹车、负向边界与放大倍增综合评定）",
         "scoring_basis_en": "Non-wordcount rubric (concept origination, course-corrections, redlines & leverage)",
         "highlights_cn": _diagnostic_notes(art_sig, "zh"),
         "highlights_en": _diagnostic_notes(art_sig, "en"),

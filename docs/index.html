@@ -87,11 +87,11 @@
     const TOKEN_EXTRACT_RE = /[A-Za-z][A-Za-z0-9_-]{2,}|[\u4e00-\u9fff]{2,}/g;
 
     const TIERS = {
-      1: ["#10B981", "#059669", "SOVEREIGN", "统帅领航", "Tier 1 · Sovereign Lead", "一级能效 · 统帅领航级"],
-      2: ["#34D399", "#059669", "CRAFTED", "精炼共创", "Tier 2 · Co-Pilot Crafted", "二级能效 · 精炼共创级"],
-      3: ["#F59E0B", "#D97706", "BALANCED", "人机均衡", "Tier 3 · Balanced Assist", "三级能效 · 人机均衡级"],
-      4: ["#F97316", "#EA580C", "DILUTED", "算力注水", "Tier 4 · Diluted Boilerplate", "四级能效 · 算力注水级"],
-      5: ["#EF4444", "#DC2626", "HOLLOW", "纯电空转", "Tier 5 · Hollow AI Slop", "五级能效 · 纯电空转级"]
+      1: ["#10B981", "#059669", "ORIGIN", "本源级", "Tier 1 · Origin Lead", "一级能效 · 本源级"],
+      2: ["#34D399", "#059669", "CRAFTED", "精研级", "Tier 2 · Crafted", "二级能效 · 精研级"],
+      3: ["#F59E0B", "#D97706", "BALANCED", "均衡级", "Tier 3 · Balanced", "三级能效 · 均衡级"],
+      4: ["#F97316", "#EA580C", "DILUTED", "稀释级", "Tier 4 · Diluted", "四级能效 · 稀释级"],
+      5: ["#EF4444", "#DC2626", "HOLLOW", "无源级", "Tier 5 · Hollow", "五级能效 · 无源级"]
     };
     const GLYPHS = {
       L: ["10000","10000","10000","10000","10000","10000","11111"],
@@ -116,7 +116,7 @@
       zh: {
         title: "PoHA Energy Label Studio · 绿轴人机共创能效贴纸工作台",
         sub: "100% 浏览器纯本地计算（零上传服务器 · 纯文本/Markdown 与 Python CLI 算分及 SHA-256 回执完全同构）",
-        lblHuman: "人的原始想法 / 纠偏指令（可选，填了自动算 Human % vs AI % 主权占比）",
+        lblHuman: "人的原始想法 / 纠偏指令（可选，填了自动算本源 % vs AI % 占比）",
         lblOut: "最终产出物正文（Markdown / 方案 / 规格书 / PPT 文案）",
         scope: "说明：纯文本与 Markdown 回执与 Python CLI 字节级一致；.pptx / .docx / .pdf 请使用本地 CLI 或 MCP 服务。",
         lblStyle: "贴纸尺寸与场景",
@@ -303,37 +303,37 @@
       const lit = dark ? dLit : lLit, bg = dark ? "#0D1117" : "#FFFFFF", fg = dark ? "#E6EDF3" : "#0F172A";
       const mut = dark ? "#7D8590" : "#64748B", brd = dark ? "#262C36" : "#CBD5E1", dim = dark ? "#1F2630" : "#E2E8F0";
       const pct = s.hp !== null ? s.hp : Math.max(12, 108 - s.tier * 18);
-      const mTxt = s.hp !== null ? (isZh ? `${s.hp}% 人类主权` : `${s.hp}% Human`) : (isZh ? cnT : enT);
+      const mTxt = s.hp !== null ? (isZh ? `${s.hp}% 本源` : `${s.hp}% Origin`) : (isZh ? cnT : enT);
       const shortSig = s.receipt.slice(-6);
 
       if (curStyle === "micro") {
-        const pillTxt = s.hp !== null ? (isZh ? `L${s.tier} · ${s.hp}% 主权` : `L${s.tier} · ${s.hp}% Human`) : (isZh ? `L${s.tier} · ${cnT}` : `L${s.tier} · ${enT}`);
+        const pillTxt = s.hp !== null ? (isZh ? `L${s.tier} · ${s.hp}% 本源` : `L${s.tier} · ${s.hp}% Origin`) : (isZh ? `L${s.tier} · ${cnT}` : `L${s.tier} · ${enT}`);
         const dots = [0,1,2,3,4].map(i => `<circle cx="${68+i*6}" cy="10" r="2" fill="${i<(6-s.tier)?lit:"#475569"}"/>`).join("");
         lastSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="212" height="20" viewBox="0 0 212 20"><rect width="102" height="20" rx="4" fill="#0F172A"/><rect x="98" width="114" height="20" rx="4" fill="${lit}"/><rect x="98" width="4" height="20" fill="${lit}"/><path d="M11 3.5L6.8 10.5H10.2L9.2 16.5L13.8 9.2H10.3L11 3.5Z" fill="${lit}"/><text x="19" y="13.5" fill="#F8FAFC" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">PoHA</text>${dots}<text x="155" y="13.5" fill="#091E16" font-family="sans-serif" font-size="10.5" font-weight="800" text-anchor="middle">${pillTxt}</text></svg>`;
       } else if (curStyle === "stamp") {
         const rows = [[1,"#059669",58],[2,"#10B981",70],[3,"#F59E0B",82],[4,"#F97316",94],[5,"#DC2626",106]].map(([lv,c,w]) => `<rect x="14" y="${30+(lv-1)*11}" width="${w}" height="8" rx="1.5" fill="${c}" opacity="${lv===s.tier?1:0.28}"/>`).join("");
-        const hdr = isZh ? "绿轴人机能效标" : "POHA ENERGY STAMP";
-        const foot = s.hp !== null ? `HUMAN ${s.hp}% · ${s.lev}` : (isZh ? cnT : enT);
+        const hdr = isZh ? "绿轴本源能效标" : "POHA ENERGY STAMP";
+        const foot = s.hp !== null ? (isZh ? `本源 ${s.hp}% · 倍增 ${s.lev}` : `ORIGIN ${s.hp}% · AMP ${s.lev}`) : (isZh ? cnT : enT);
         lastSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="236" height="108" viewBox="0 0 236 108"><rect x="1" y="1" width="234" height="106" rx="8" fill="${bg}" stroke="${dark?brd:"#0F172A"}" stroke-width="1.5"/><text x="14" y="20" fill="${fg}" font-family="ui-monospace,monospace" font-size="9.5" font-weight="800">${hdr}</text><text x="222" y="20" fill="${mut}" font-family="ui-monospace,monospace" font-size="9" text-anchor="end">#${s.receipt.slice(-8)}</text>${rows}<rect x="136" y="30" width="86" height="52" rx="6" fill="${lit}"/><text x="179" y="61" fill="#FFF" font-family="ui-monospace,monospace" font-size="24" font-weight="900" text-anchor="middle">L${s.tier}</text><text x="179" y="76" fill="#FFF" font-family="sans-serif" font-size="8.5" font-weight="700" text-anchor="middle">${enT}</text><text x="14" y="98" fill="${fg}" font-family="ui-monospace,monospace" font-size="9.5" font-weight="700">${foot}</text></svg>`;
       } else if (curStyle === "card") {
-        const defs = [[1,"#059669",84,"1 统帅领航","1 SOVEREIGN"],[2,"#10B981",108,"2 精炼共创","2 CRAFTED"],[3,"#F59E0B",132,"3 人机均衡","3 BALANCED"],[4,"#F97316",156,"4 算力注水","4 DILUTED"],[5,"#DC2626",180,"5 纯电空转","5 HOLLOW"]];
+        const defs = [[1,"#059669",84,"1 本源级","1 ORIGIN"],[2,"#10B981",108,"2 精研级","2 CRAFTED"],[3,"#F59E0B",132,"3 均衡级","3 BALANCED"],[4,"#F97316",156,"4 稀释级","4 DILUTED"],[5,"#DC2626",180,"5 无源级","5 HOLLOW"]];
         const bars = defs.map(([lv,c,w,cz,ce]) => {
           const y = 44 + (lv - 1) * 22;
           return `<rect x="16" y="${y}" width="${w}" height="17" rx="3" fill="${c}" opacity="${lv===s.tier?1:0.35}"/><text x="23" y="${y+12}" fill="#FFF" font-size="9.5" font-weight="700">${isZh?cz:ce}</text>${lv===s.tier?`<polygon points="214,${y+8.5} 226,${y+1} 320,${y+1} 320,${y+16} 226,${y+16}" fill="${fg}"/><text x="274" y="${y+12}" fill="${bg}" font-size="10" font-weight="800" text-anchor="middle">LEVEL ${lv}</text>`:""}`;
         }).join("");
-        const hdr = isZh ? "绿轴 · 人机共创含金量能效标" : "GREENAXIS · HUMAN-AI ENERGY LABEL";
-        const foot = s.hp !== null ? (isZh ? `Human 主权 ${s.hp}% · AI ${100-s.hp}% (${s.lev})` : `Human ${s.hp}% · AI ${100-s.hp}% (${s.lev})`) : (isZh ? fullCn : fullEn);
+        const hdr = isZh ? "绿轴 · 人机共创本源能效标" : "GREENAXIS · HUMAN-AI ENERGY LABEL";
+        const foot = s.hp !== null ? (isZh ? `本源 ${s.hp}% · AI ${100-s.hp}% (倍增 ${s.lev})` : `Origin ${s.hp}% · AI ${100-s.hp}% (Amp ${s.lev})`) : (isZh ? fullCn : fullEn);
         lastSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="336" height="198" viewBox="0 0 336 198"><rect x="0.75" y="0.75" width="334.5" height="196.5" rx="10" fill="${bg}" stroke="${brd}" stroke-width="1.5"/><path d="M1.5 10C1.5 5.3 5.3 1.5 10 1.5H326C330.7 1.5 334.5 5.3 334.5 10V32H1.5V10Z" fill="#0F172A"/><text x="16" y="20.5" fill="#F8FAFC" font-size="11" font-weight="800">${hdr}</text><g font-family="sans-serif">${bars}<line x1="16" y1="160" x2="320" y2="160" stroke="${brd}"/><text x="16" y="175" fill="${fg}" font-size="10.5" font-weight="700">${foot}</text><text x="16" y="189" fill="${mut}" font-family="ui-monospace,monospace" font-size="8.5">${s.receipt} · Self-Audit Local Digest</text></g></svg>`;
       } else {
         const litCols = Math.max(1, Math.min(24, pyRound(24 * pct / 100.0)));
         let cells = ""; for (let c = 0; c < 24; c++) for (let r = 0; r < 4; r++) cells += `<rect x="${74+c*5}" y="${13+r*4}" width="3.4" height="2.8" rx="0.5" fill="${c<litCols?lit:dim}"/>`;
-        const sub = s.hp !== null ? (isZh ? `杠杆 ${s.lev}` : `Lev ${s.lev}`) : (isZh ? "纯度审计" : "Purity");
+        const sub = s.hp !== null ? (isZh ? `倍增 ${s.lev}` : `Amp ${s.lev}`) : (isZh ? "纯度审计" : "Purity");
         lastSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="392" height="56" viewBox="0 0 392 56"><rect x="0.5" y="0.5" width="391" height="55" rx="8" fill="${dark?"#0D1117":"#F8FAFC"}" stroke="${brd}"/><rect x="64" y="10" width="1" height="36" fill="${brd}"/>${led("L",14,14,lit,dim)}${led(String(s.tier),38,14,lit,dim)}${cells}<g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11"><text x="200" y="24" fill="${lit}" font-weight="700">${mTxt}</text><text x="284" y="24" fill="${mut}">│</text><text x="296" y="24" fill="${fg}" font-weight="600">${isZh?cnT:enT}</text><text x="74" y="43" fill="${mut}" font-size="10">PoHA · ${sub} │ Self-Audit</text><text x="378" y="43" fill="${mut}" font-size="10" text-anchor="end">#${shortSig}</text></g></svg>`;
       }
 
       const f = Math.max(1, Math.min(16, pyRound(16 * pct / 100.0)));
       const verdict = isZh ? fullCn : `Tier ${s.tier} · ${enT}`;
-      const sec = s.hp !== null ? (isZh ? `杠杆 ${s.lev}` : `Lev ${s.lev}`) : (isZh ? "纯度审计" : "Purity");
+      const sec = s.hp !== null ? (isZh ? `倍增 ${s.lev}` : `Amp ${s.lev}`) : (isZh ? "纯度审计" : "Purity");
       const warn = s.stuffed ? (isZh ? "\n⚠ 疑似关键词堆砌：缺少正常句法上下文" : "\n⚠ Keyword-stuffing pattern detected") : "";
       lastHud = `[PoHA L${s.tier}] ${"█".repeat(f)}${"░".repeat(16-f)} ${mTxt} │ ${sec} │ ${verdict}\n✓ Zero-Network Local Audit │ ✓ Receipt #${s.sig} (${s.receipt})${warn}`;
       const st = document.getElementById("stage");
