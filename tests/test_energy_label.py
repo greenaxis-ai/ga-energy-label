@@ -142,6 +142,17 @@ def test_english_svgs_and_demo_assets_have_zero_cjk() -> None:
         assert not cjk_re.search(txt), f"Unexpected CJK in assets/{name}"
 
 
+def test_dot_svg_shows_purity_pct_and_truncates_cjk_title() -> None:
+    long_title = "绿轴商业模式、收费骨架与 FDE 四次移交方案完整交付版"
+    art_zh = grade_artifact(SOVEREIGN_DOC, title=long_title, lang="zh")
+    art_en = grade_artifact(SOVEREIGN_DOC, title="Gateway Rate-Limit Spec Long Name", lang="en")
+    svg_zh = render_badge(art_zh, style="dot", theme="light", lang="zh")
+    svg_en = render_badge(art_en, style="dot", theme="light", lang="en")
+    assert "% 纯度" in svg_zh and "脱水自检" in svg_zh
+    assert "…" in svg_zh and "四次移交" not in svg_zh
+    assert "% Purity" in svg_en and svg_en.count("ORIGIN") == 1
+
+
 def test_counterexample_keyword_stuffing_blocked_and_short_specs_preserved(tmp_path: Path) -> None:
     stuffed = "严禁 不做 禁止 红线 反例 熔断 跳闸 止损 推荐 拍板 验收 签字 10 ms 20 ms 30 ms ISO 2026-11-28"
     res_stuffed = grade_artifact(stuffed, title="Stuffed")

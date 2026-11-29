@@ -285,7 +285,8 @@
       const hTag = hp !== null ? `H${String(hp).padStart(2, "0")}` : "ART";
       const sig = (await sha256Hex(`${SALT}|${mode}|L${tier}|${hTag}|${digest}`)).slice(0, 12).toUpperCase();
       const receipt = `GA-EL-L${tier}-${hTag}-${digest.slice(0, 8).toUpperCase()}-${sig}`;
-      return { tier, hp, lev, mode, receipt, sig: receipt.slice(-12), stuffed: artSig.stuffed };
+      const purityScore = Math.round(artSig.composite);
+      return { tier, hp, lev, mode, receipt, sig: receipt.slice(-12), stuffed: artSig.stuffed, purityScore };
     }
 
     function led(ch, x0, y0, lit, dim) {
@@ -302,8 +303,8 @@
       const dark = curTheme === "dark", isZh = curLang === "zh";
       const lit = dark ? dLit : lLit, bg = dark ? "#0D1117" : "#FFFFFF", fg = dark ? "#E6EDF3" : "#0F172A";
       const mut = dark ? "#7D8590" : "#64748B", brd = dark ? "#262C36" : "#CBD5E1", dim = dark ? "#1F2630" : "#E2E8F0";
-      const pct = s.hp !== null ? s.hp : Math.max(12, 108 - s.tier * 18);
-      const mTxt = s.hp !== null ? (isZh ? `${s.hp}% 本源` : `${s.hp}% Origin`) : (isZh ? cnT : enT);
+      const pct = s.hp !== null ? s.hp : s.purityScore;
+      const mTxt = s.hp !== null ? (isZh ? `${s.hp}% 本源` : `${s.hp}% Origin`) : (isZh ? `${pct}% 纯度` : `${pct}% Purity`);
       const shortSig = s.receipt.slice(-6);
 
       if (curStyle === "micro") {
@@ -327,13 +328,14 @@
       } else {
         const litCols = Math.max(1, Math.min(24, pyRound(24 * pct / 100.0)));
         let cells = ""; for (let c = 0; c < 24; c++) for (let r = 0; r < 4; r++) cells += `<rect x="${74+c*5}" y="${13+r*4}" width="3.4" height="2.8" rx="0.5" fill="${c<litCols?lit:dim}"/>`;
-        const sub = s.hp !== null ? (isZh ? `倍增 ${s.lev}` : `Amp ${s.lev}`) : (isZh ? "纯度审计" : "Purity");
-        lastSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="392" height="56" viewBox="0 0 392 56"><rect x="0.5" y="0.5" width="391" height="55" rx="8" fill="${dark?"#0D1117":"#F8FAFC"}" stroke="${brd}"/><rect x="64" y="10" width="1" height="36" fill="${brd}"/>${led("L",14,14,lit,dim)}${led(String(s.tier),38,14,lit,dim)}${cells}<g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11"><text x="200" y="24" fill="${lit}" font-weight="700">${mTxt}</text><text x="284" y="24" fill="${mut}">│</text><text x="296" y="24" fill="${fg}" font-weight="600">${isZh?cnT:enT}</text><text x="74" y="43" fill="${mut}" font-size="10">PoHA · ${sub} │ Self-Audit</text><text x="378" y="43" fill="${mut}" font-size="10" text-anchor="end">#${shortSig}</text></g></svg>`;
+        const sub = s.hp !== null ? (isZh ? `倍增 ${s.lev}` : `Amp ${s.lev}`) : (isZh ? "脱水自检" : "Self-Audit");
+        const tailTag = isZh ? "纯本地" : "Local";
+        lastSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="392" height="56" viewBox="0 0 392 56"><rect x="0.5" y="0.5" width="391" height="55" rx="8" fill="${dark?"#0D1117":"#F8FAFC"}" stroke="${brd}"/><rect x="64" y="10" width="1" height="36" fill="${brd}"/>${led("L",14,14,lit,dim)}${led(String(s.tier),38,14,lit,dim)}${cells}<g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11"><text x="200" y="24" fill="${lit}" font-weight="700">${mTxt}</text><text x="284" y="24" fill="${mut}">│</text><text x="296" y="24" fill="${fg}" font-weight="600">${isZh?cnT:enT}</text><text x="74" y="43" fill="${mut}" font-size="10">PoHA · ${sub} │ ${tailTag}</text><text x="378" y="43" fill="${mut}" font-size="10" text-anchor="end">#${shortSig}</text></g></svg>`;
       }
 
       const f = Math.max(1, Math.min(16, pyRound(16 * pct / 100.0)));
       const verdict = isZh ? fullCn : `Tier ${s.tier} · ${enT}`;
-      const sec = s.hp !== null ? (isZh ? `倍增 ${s.lev}` : `Amp ${s.lev}`) : (isZh ? "纯度审计" : "Purity");
+      const sec = s.hp !== null ? (isZh ? `倍增 ${s.lev}` : `Amp ${s.lev}`) : (isZh ? "脱水自检" : "Self-Audit");
       const warn = s.stuffed ? (isZh ? "\n⚠ 疑似关键词堆砌：缺少正常句法上下文" : "\n⚠ Keyword-stuffing pattern detected") : "";
       lastHud = `[PoHA L${s.tier}] ${"█".repeat(f)}${"░".repeat(16-f)} ${mTxt} │ ${sec} │ ${verdict}\n✓ Zero-Network Local Audit │ ✓ Receipt #${s.sig} (${s.receipt})${warn}`;
       const st = document.getElementById("stage");

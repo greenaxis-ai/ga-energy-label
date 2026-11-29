@@ -203,6 +203,7 @@ def grade_artifact(text: str, title: str = "Untitled Artifact", lang: str = "bi"
         "highlights_cn": _diagnostic_notes(sig, "zh"),
         "highlights_en": _diagnostic_notes(sig, "en"),
         "slop_lines": scan_slop_lines(cleaned),
+        "purity_score": round(sig["composite"]),
         "char_count": _norm_len(cleaned),
         "content_sha256": digest,
         "receipt": receipt,

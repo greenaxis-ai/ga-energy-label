@@ -53,6 +53,18 @@ def _render_stipple_bar(x0: int, y0: int, pct: int, lit_color: str, dim_color: s
     return "".join(cells)
 
 
+def _trunc_visual(text: str, max_cols: int = 18) -> str:
+    cols = 0
+    out: list[str] = []
+    for ch in text:
+        w = 1 if ord(ch) < 128 else 2
+        if cols + w > max_cols:
+            return "".join(out).rstrip() + "…"
+        out.append(ch)
+        cols += w
+    return "".join(out)
+
+
 def _resolve_pct_and_meta(result: dict[str, Any], lang: str) -> tuple[int, str, str]:
     tier = int(result["tier"])
     if result.get("mode") == "coauth":
@@ -61,11 +73,10 @@ def _resolve_pct_and_meta(result: dict[str, Any], lang: str) -> tuple[int, str, 
         label = f"{pct}% 本源" if lang == "zh" else f"{pct}% Origin"
         sub = f"倍增 {lev}" if lang == "zh" else f"Amp {lev}"
         return pct, label, sub
-    pct = max(12, 108 - tier * 18)
-    _, _, tag_en = TIER_PALETTE[tier]
-    cn_short = result["label_cn"].split("·")[-1].strip()
-    label = cn_short if lang == "zh" else tag_en
-    sub = "纯度审计" if lang == "zh" else "Purity"
+    raw_pct = result.get("purity_score")
+    pct = int(raw_pct) if raw_pct is not None else max(12, 108 - tier * 18)
+    label = f"{pct}% 纯度" if lang == "zh" else f"{pct}% Purity"
+    sub = "脱水自检" if lang == "zh" else "Self-Audit"
     return pct, label, sub
 
 
@@ -83,7 +94,7 @@ def render_dot_hud_svg(result: dict[str, Any], theme: str = "dark", lang: str = 
 
     pct, primary_metric, sec_metric = _resolve_pct_and_meta(result, lang)
     short_sig = str(result.get("receipt", "GA-EL-L1"))[-6:]
-    title_str = str(result.get("title", "Artifact"))[:20]
+    title_str = _trunc_visual(str(result.get("title", "Artifact")), max_cols=18)
     tier_word = result["label_cn"].split("·")[-1].strip() if lang == "zh" else tag_en
 
     led_l = _render_led_glyph("L", 14, 14, lit, dim_dot)
