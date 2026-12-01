@@ -8,7 +8,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .scorer import grade_coauthorship
+from .dot_matrix import resolve_render_lang
+from .scorer import detect_text_lang, grade_coauthorship
 
 ANSI_RESET = "\x1b[0m"
 ANSI_DIM = "\x1b[2m"
@@ -85,7 +86,9 @@ def format_live_ansi_line(human_txt: str, ai_txt: str, turns: int, lang: str = "
         msg = "等待首轮对话后实时测算本源能效…" if lang != "en" else "Waiting for first turn…"
         return f"{ANSI_DIM}[PoHA HUD] ░░░░░░░░░░░░ {msg}{ANSI_RESET}"
 
-    res = grade_coauthorship(human_txt, ai_txt, title="Live Session", lang=lang)
+    eff_lang = detect_text_lang(f"{human_txt}\n{ai_txt}") if lang == "auto" else lang
+    res = grade_coauthorship(human_txt, ai_txt, title="Live Session", lang=eff_lang)
+    use_lang = resolve_render_lang(res, eff_lang)
     tier = int(res["tier"])
     hp = int(res["human_sovereign_pct"])
     lev = res["sovereign_leverage_ratio"]
@@ -93,7 +96,7 @@ def format_live_ansi_line(human_txt: str, ai_txt: str, turns: int, lang: str = "
     en_tag = res["label_en"].split("·")[-1].strip()
     filled = max(1, min(12, round(12 * hp / 100.0)))
     bar = f"{color}{'█' * filled}{ANSI_RESET}{ANSI_DIM}{'░' * (12 - filled)}{ANSI_RESET}"
-    if lang == "en":
+    if use_lang == "en":
         return f"{color}[PoHA L{tier}]{ANSI_RESET} {bar} {color}{hp}% Origin{ANSI_RESET} {ANSI_DIM}│{ANSI_RESET} Amp {lev} {ANSI_DIM}│{ANSI_RESET} {en_tag} {ANSI_DIM}({turns}t){ANSI_RESET}"
     return f"{color}[PoHA L{tier}]{ANSI_RESET} {bar} {color}{hp}% 本源{ANSI_RESET} {ANSI_DIM}│{ANSI_RESET} 倍增 {lev} {ANSI_DIM}│{ANSI_RESET} {tier}级·{cn_tag} {ANSI_DIM}({turns}轮){ANSI_RESET}"
 

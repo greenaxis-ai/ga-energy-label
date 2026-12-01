@@ -92,7 +92,7 @@ def _add_common_output_args(subparser: argparse.ArgumentParser) -> None:
     subparser.add_argument("--title", help="Display title on the energy sticker")
     subparser.add_argument("--style", choices=["dot", "micro", "stamp", "card"], default="dot", help="Sticker size/style (default: dot)")
     subparser.add_argument("--theme", choices=["dark", "light"], default="dark", help="Color theme (default: dark)")
-    subparser.add_argument("--lang", choices=["bi", "zh", "en"], default="bi")
+    subparser.add_argument("--lang", choices=["auto", "zh", "en", "bi"], default="auto")
     subparser.add_argument("--svg", help="Output path for SVG energy sticker")
     subparser.add_argument("--inline-svg", help="Output path for 20px micro pill SVG")
     subparser.add_argument("--stamp", action="store_true", help="Auto-inject sticker block at the bottom of Markdown file")
@@ -132,7 +132,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_sl = sub.add_parser("statusline", help="Real-time Claude Code statusLine HUD hook")
     p_sl.add_argument("--chain", default="", help="Optional existing statusLine command to run first (e.g. claude-hud)")
-    p_sl.add_argument("--lang", choices=["zh", "en"], default="en")
+    p_sl.add_argument("--lang", choices=["auto", "zh", "en"], default="en")
 
     p_set = sub.add_parser("setup", help="One-command all-in-one installer (MCP + Skill + Claude real-time HUD)")
     p_set.add_argument("--lang", choices=["zh", "en"], default="en")

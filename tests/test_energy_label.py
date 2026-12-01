@@ -64,12 +64,15 @@ def test_sovereign_vs_slop_tier_and_coauth() -> None:
 
 def test_four_badge_sizes_and_terminal_hud() -> None:
     res = grade_artifact(SOVEREIGN_DOC, title="Spec")
+    assert res["lang"] == "zh"
     for style in ("dot", "micro", "stamp", "card"):
         for theme in ("dark", "light"):
-            svg = render_badge(res, style=style, theme=theme, lang="bi")
+            svg = render_badge(res, style=style, theme=theme, lang="auto")
             assert svg.startswith("<svg") and "</svg>" in svg
-    hud = render_terminal_hud(res)
-    assert "[PoHA L" in hud and "Zero-Network" in hud
+    hud_zh = render_terminal_hud(res)
+    assert "[PoHA L" in hud_zh and "本地零外网" in hud_zh
+    hud_en = render_terminal_hud(res, lang="en")
+    assert "[PoHA L" in hud_en and "Zero-Network" in hud_en
 
 
 def test_shorthand_cli_and_markdown_stamper(tmp_path: Path) -> None:
@@ -235,3 +238,70 @@ def test_installer_dry_run_and_packaged_skill(monkeypatch: pytest.MonkeyPatch, t
     settings = json.loads((fake_home / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert "--chain" in settings["statusLine"]["command"]
     assert "--lang en" in settings["statusLine"]["command"]
+
+
+def _assert_clean_zh_badges(res_zh: dict) -> None:
+    for style in ("dot", "micro", "stamp", "card"):
+        svg = render_badge(res_zh, style=style, theme="light")
+        for tok in ("Origin", "Amp ", "ORIGIN", "CRAFTED", "BALANCED", "POHA ENERGY STAMP", "LEVEL "):
+            assert tok not in svg, f"Unexpected English {tok!r} in zh/{style}: {svg}"
+
+
+def test_auto_lang_zh_separation(tmp_path: Path) -> None:
+    res_zh = grade_coauthorship(
+        "不要套话，限流 <= 15 ms，严禁改账务表，值班架构师签字。",
+        SOVEREIGN_DOC,
+        title="网关规格",
+    )
+    assert res_zh["lang"] == "zh"
+    zh_hud = render_terminal_hud(res_zh)
+    assert "本地零外网" in zh_hud
+    assert "回执 #" in zh_hud
+    assert "Zero-Network" not in zh_hud
+    assert "Receipt #" not in zh_hud
+    _assert_clean_zh_badges(res_zh)
+
+    zh_md = tmp_path / "spec_zh.md"
+    zh_md.write_text(SOVEREIGN_DOC, encoding="utf-8")
+    assert cli_main([str(zh_md), "--stamp"]) == 0
+    assert "本地零外网" in zh_md.read_text(encoding="utf-8")
+
+
+def _assert_clean_en_badges(res_en: dict) -> None:
+    cjk_re = re.compile(r"[\u4e00-\u9fff]")
+    for style in ("dot", "micro", "stamp", "card"):
+        assert not cjk_re.search(render_badge(res_en, style=style, theme="light"))
+
+
+def test_auto_lang_en_separation(tmp_path: Path) -> None:
+    cjk_re = re.compile(r"[\u4e00-\u9fff]")
+    en_seed = "Drop heavy queue; keep token bucket <= 15 ms; fail-closed on empty config; owner sign-off."
+    en_doc = (
+        "# Gateway Circuit Breaker Specification v1.2 (2026-11-30)\n"
+        "- Architecture: Use a lightweight token-bucket rate limiter inside the ingress proxy to protect upstream storage.\n"
+        "- Decision: Recommended sliding token bucket limiter; forbidden to alter core accounting ledger schema.\n"
+        "- Non-Goals: Do not run cross-database distributed transactions or background log shipping on the hot path.\n"
+        "- Acceptance: Outage fallback latency <= 10 ms under 500 concurrent clients; signed off by On-call Architect (RFC 6585).\n"
+    )
+    res_en = grade_coauthorship(en_seed, en_doc, title="Gateway Spec")
+    assert res_en["lang"] == "en"
+    en_hud = render_terminal_hud(res_en)
+    assert "Zero-Network" in en_hud
+    assert "Receipt #" in en_hud
+    assert not cjk_re.search(en_hud)
+    _assert_clean_en_badges(res_en)
+
+    en_md = tmp_path / "spec_en.md"
+    en_md.write_text(en_doc, encoding="utf-8")
+    assert cli_main([str(en_md), "--stamp"]) == 0
+    en_stamped = en_md.read_text(encoding="utf-8")
+    assert "Zero-Network" in en_stamped
+    assert "Receipt #" in en_stamped
+    assert not cjk_re.search(en_stamped)
+
+
+def test_auto_lang_html_css_and_kangxi() -> None:
+    css_heavy_html = f"<style>{'.card{margin:0;padding:8px;}' * 90}</style><body><h1>每⽇产业与经营观察：严禁虚报，上限 10 ms，负责人签字确认。</h1></body>"
+    assert grade_artifact(css_heavy_html)["lang"] == "zh"
+    en_doc = "# Circuit Breaker Spec\n- Decision: Fail-closed <= 10 ms; do not alter core ledger schema; Owner sign-off.\n"
+    assert grade_artifact("标签：\n" + en_doc)["lang"] == "en"

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import math
 import re
+import unicodedata
 from datetime import datetime, timezone
 from typing import Any
 
@@ -27,6 +28,30 @@ AI_CONTRAST_RE = re.compile(
 )
 BOLD_COLON_RE = re.compile(r"^\s*[-*•]?\s*\*\*[^*\n]{2,24}\*\*\s*[:：]", re.MULTILINE)
 SPECIFIC_CODE_RE = re.compile(r"(?:`[^`\n]{2,40}`|\b[a-zA-Z0-9_]+/[a-zA-Z0-9_./-]+\b|\b\d{2,}\b)")
+HTML_BLOCK_RE = re.compile(r"<(?:style|script)[^>]*>.*?</(?:style|script)>|<!--.*?-->|```.*?```", flags=re.DOTALL | re.IGNORECASE)
+HTML_TAG_OR_URL_RE = re.compile(r"<[^>]+>|https?://\S+")
+CJK_CHAR_RE = re.compile(r"[\u4e00-\u9fff]")
+LATIN_CHAR_RE = re.compile(r"[A-Za-z]")
+
+
+def detect_text_lang(text: str) -> str:
+    """Detect deliverable natural language ('zh' or 'en') after stripping HTML/CSS/code and NFKC normalization."""
+    stripped = HTML_BLOCK_RE.sub(" ", text)
+    stripped = HTML_TAG_OR_URL_RE.sub(" ", stripped)
+    sample = unicodedata.normalize("NFKC", stripped)[:6000]
+    cjk_cnt = len(CJK_CHAR_RE.findall(sample))
+    latin_cnt = len(LATIN_CHAR_RE.findall(sample))
+    if cjk_cnt >= 6 and (cjk_cnt / max(1, cjk_cnt + latin_cnt)) >= 0.12:
+        return "zh"
+    return "en"
+
+
+def resolve_lang(lang: str | None, text: str = "", fallback: str = "en") -> str:
+    """Resolve explicit language flag ('zh'/'en'/'bi') or auto-detect from text."""
+    clean = str(lang or "").strip().lower()
+    if clean in ("zh", "en", "bi"):
+        return clean
+    return detect_text_lang(text) if text.strip() else fallback
 
 
 def _norm_len(text: str) -> int:
@@ -180,11 +205,12 @@ def _diagnostic_notes(sig: dict[str, float], lang: str) -> list[str]:
     return notes_cn if lang == "zh" else notes_en
 
 
-def grade_artifact(text: str, title: str = "Untitled Artifact", lang: str = "bi") -> dict[str, Any]:
+def grade_artifact(text: str, title: str = "Untitled Artifact", lang: str = "auto") -> dict[str, Any]:
     """Grade a single document/artifact into Tier 1-5 energy efficiency."""
     cleaned = text.strip()
     if not cleaned:
         raise ValueError("Cannot grade empty content.")
+    resolved_lang = resolve_lang(lang, cleaned)
     sig = _compute_purity_signals(cleaned)
     tier = _score_to_tier(sig["composite"], sig["cliche_rate"])
     digest = hashlib.sha256(cleaned.encode("utf-8")).hexdigest()
@@ -208,7 +234,7 @@ def grade_artifact(text: str, title: str = "Untitled Artifact", lang: str = "bi"
         "content_sha256": digest,
         "receipt": receipt,
         "graded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "lang": lang,
+        "lang": resolved_lang,
     }
 
 
@@ -257,13 +283,14 @@ def grade_coauthorship(
     human_seed: str,
     final_output: str,
     title: str = "Human-AI Co-Authored Deliverable",
-    lang: str = "bi",
+    lang: str = "auto",
 ) -> dict[str, Any]:
     """Grade non-wordcount Human Sovereign % vs AI Amplification % into Tier 1-5."""
     h_clean = human_seed.strip()
     o_clean = final_output.strip()
     if not h_clean or not o_clean:
         raise ValueError("Both human_seed and final_output must be non-empty.")
+    resolved_lang = resolve_lang(lang, o_clean)
     art_sig = _compute_purity_signals(o_clean)
     human_pct, leverage = _coauth_human_share(h_clean, o_clean, art_sig)
     ai_pct = 100 - human_pct
@@ -297,5 +324,5 @@ def grade_coauthorship(
         "content_sha256": digest,
         "receipt": receipt,
         "graded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "lang": lang,
+        "lang": resolved_lang,
     }

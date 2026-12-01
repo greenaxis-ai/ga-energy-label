@@ -9,6 +9,7 @@ from __future__ import annotations
 __version__ = "0.3.3"
 __all__ = [
     "__version__",
+    "detect_text_lang",
     "extract_text",
     "grade_artifact",
     "grade_coauthorship",
@@ -25,5 +26,5 @@ __all__ = [
 from .badge_svg import render_appliance_svg, render_badge, render_inline_badge_svg, render_stamp_svg
 from .dot_matrix import render_dot_hud_svg, render_terminal_hud
 from .extractor import extract_text
-from .scorer import grade_artifact, grade_coauthorship, verify_receipt
+from .scorer import detect_text_lang, grade_artifact, grade_coauthorship, verify_receipt
 from .stamper import stamp_markdown_file

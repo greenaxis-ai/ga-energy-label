@@ -16,6 +16,7 @@ from .stamper import stamp_markdown_file
 
 STYLE_ENUM = ["dot", "micro", "stamp", "card"]
 THEME_ENUM = ["dark", "light"]
+LANG_ENUM = ["auto", "zh", "en", "bi"]
 
 TOOLS_SPEC: list[dict[str, Any]] = [
     {
@@ -29,7 +30,7 @@ TOOLS_SPEC: list[dict[str, Any]] = [
                 "title": {"type": "string", "description": "Display title on the energy label."},
                 "style": {"type": "string", "enum": STYLE_ENUM, "default": "dot"},
                 "theme": {"type": "string", "enum": THEME_ENUM, "default": "dark"},
-                "lang": {"type": "string", "enum": ["bi", "zh", "en"], "default": "bi"},
+                "lang": {"type": "string", "enum": LANG_ENUM, "default": "auto"},
                 "svg_out": {"type": "string", "description": "Optional output path to save the SVG sticker."},
                 "stamp_markdown": {"type": "boolean", "description": "If true and file_path is .md, auto-stamp sticker at bottom of file."},
             },
@@ -48,7 +49,7 @@ TOOLS_SPEC: list[dict[str, Any]] = [
                 "title": {"type": "string", "description": "Deliverable title."},
                 "style": {"type": "string", "enum": STYLE_ENUM, "default": "dot"},
                 "theme": {"type": "string", "enum": THEME_ENUM, "default": "dark"},
-                "lang": {"type": "string", "enum": ["bi", "zh", "en"], "default": "bi"},
+                "lang": {"type": "string", "enum": LANG_ENUM, "default": "auto"},
                 "svg_out": {"type": "string", "description": "Optional output path to save the SVG sticker."},
                 "stamp_markdown": {"type": "boolean", "description": "If true and output_file is .md, auto-stamp sticker at bottom."},
             },
@@ -63,7 +64,7 @@ TOOLS_SPEC: list[dict[str, Any]] = [
                 "result": {"type": "object", "description": "Result dict returned by grade_artifact or grade_coauthorship."},
                 "style": {"type": "string", "enum": STYLE_ENUM, "default": "dot"},
                 "theme": {"type": "string", "enum": THEME_ENUM, "default": "dark"},
-                "lang": {"type": "string", "enum": ["bi", "zh", "en"], "default": "bi"},
+                "lang": {"type": "string", "enum": LANG_ENUM, "default": "auto"},
                 "out_path": {"type": "string", "description": "Optional file path to write the SVG."},
             },
             "required": ["result"],
@@ -91,7 +92,7 @@ def _resolve_input(text_val: str | None, file_val: str | None) -> str:
 
 
 def _attach_visuals(res: dict[str, Any], args: dict[str, Any], target_file: str | None) -> dict[str, Any]:
-    lang = str(args.get("lang", "bi"))
+    lang = str(args.get("lang", "auto"))
     style = str(args.get("style", "dot"))
     theme = str(args.get("theme", "dark"))
     res["terminal_hud"] = render_terminal_hud(res, lang=lang)
@@ -150,7 +151,7 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     handler = TOOL_HANDLERS.get(name)
     if handler is None:
         raise ValueError(f"Unknown tool: {name}")
-    return handler(args, str(args.get("lang", "bi")))
+    return handler(args, str(args.get("lang", "auto")))
 
 
 def _rpc_tools_call(req_id: Any, params: dict[str, Any]) -> dict[str, Any]:
