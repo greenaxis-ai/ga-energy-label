@@ -1,0 +1,16 @@
+{
+  "name": "ga-energy-label",
+  "owner": {
+    "name": "Green Axis (Wuxi) Technology Co., Ltd."
+  },
+  "metadata": {
+    "description": "Human-AI Co-Authorship 5-Tier Energy Label — Claude-HUD dot-matrix bar, 20px micro pill, PPT corner stamp & zero-dep MCP."
+  },
+  "plugins": [
+    {
+      "name": "ga-energy-label",
+      "source": ".",
+      "description": "Grade deliverables (.md/.pptx/.docx/.pdf) on a 1-5 energy efficiency scale with dot-matrix HUD strips, SVG stickers, and deterministic local SHA-256 receipts."
+    }
+  ]
+}

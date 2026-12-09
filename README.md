@@ -32,11 +32,12 @@ ga-energy-label setup
 
 `ga-energy-label setup` detects installed tools (**Claude Code `~/.claude.json`, Cursor, Codex, Gemini CLI, Kimi Code**), backs up existing configs (`.bak-*`), installs the bundled `SKILL.md`, registers the **stdio MCP Server**, and activates the **Claude Code `statusLine` HUD** (preserving `claude-hud` if present; run `ga-energy-label setup --remove-hud` anytime to restore).
 
-Claude Code Marketplace:
+Claude Code & Cursor Plugin discovery:
 ```text
 /plugin marketplace add greenaxis-ai/ga-energy-label
 /plugin install ga-energy-label
 ```
+*(Bundled `.cursor-plugin/`, `.claude-plugin/`, `.mcp.json`, and `skills/ga-energy-label/SKILL.md` support automatic discovery in Cursor and Claude Code.)*
 
 ---
 

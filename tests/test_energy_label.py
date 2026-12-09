@@ -305,3 +305,44 @@ def test_auto_lang_html_css_and_kangxi() -> None:
     assert grade_artifact(css_heavy_html)["lang"] == "zh"
     en_doc = "# Circuit Breaker Spec\n- Decision: Fail-closed <= 10 ms; do not alter core ledger schema; Owner sign-off.\n"
     assert grade_artifact("标签：\n" + en_doc)["lang"] == "en"
+
+
+def test_cursor_plugin_and_skill_mcp_sync() -> None:
+    plugin_keys = {
+        "name",
+        "displayName",
+        "description",
+        "version",
+        "minClientVersions",
+        "author",
+        "publisher",
+        "homepage",
+        "repository",
+        "license",
+        "logo",
+        "keywords",
+        "category",
+        "tags",
+        "commands",
+        "agents",
+        "skills",
+        "rules",
+        "hooks",
+        "variables",
+        "mcpServers",
+    }
+    market_keys = {"name", "owner", "metadata", "plugins"}
+    plugin = json.loads((REPO_ROOT / ".cursor-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    market = json.loads((REPO_ROOT / ".cursor-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+    mcp_cfg = json.loads((REPO_ROOT / ".mcp.json").read_text(encoding="utf-8"))
+    assert set(plugin) <= plugin_keys and set(plugin["author"]) <= {"name", "email"}
+    assert plugin["name"] == "ga-energy-label" and plugin["version"] == __version__
+    assert plugin["skills"] == "./skills/" and plugin["mcpServers"] == "./.mcp.json"
+    assert set(market) <= market_keys and set(market["owner"]) <= {"name", "email"}
+    assert len(market["plugins"]) == 1
+    entry = market["plugins"][0]
+    assert set(entry) <= {"name", "source", "description"} and entry["source"] == "."
+    assert "ga-energy-label" in mcp_cfg["mcpServers"]
+    root_skill = (REPO_ROOT / "SKILL.md").read_text(encoding="utf-8")
+    cursor_skill = (REPO_ROOT / "skills" / "ga-energy-label" / "SKILL.md").read_text(encoding="utf-8")
+    assert root_skill == cursor_skill

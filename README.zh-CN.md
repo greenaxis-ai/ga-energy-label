@@ -30,11 +30,12 @@ ga-energy-label setup --lang zh
 
 `ga-energy-label setup` 会自动扫描本机已装工具（**Claude Code `~/.claude.json`、Cursor、Codex、Gemini CLI、Kimi Code**），先备份原配置（`.bak-*`），然后自动释放内置 `SKILL.md`、注册 **MCP 服务** 并启用 **Claude Code 实时状态栏**（默认英文 `--lang en`，国内用户可加 `--lang zh`；敲 `ga-energy-label setup --remove-hud` 可随时恢复原状）。
 
-**Claude Code 插件市场安装**：
+**Claude Code / Cursor 插件发现安装**：
 ```text
 /plugin marketplace add greenaxis-ai/ga-energy-label
 /plugin install ga-energy-label
 ```
+*（仓库自带 `.cursor-plugin/`、`.claude-plugin/`、`.mcp.json` 与 `skills/ga-energy-label/SKILL.md`，支持 Cursor 与 Claude Code 一键识别挂载。）*
 
 ---
 
