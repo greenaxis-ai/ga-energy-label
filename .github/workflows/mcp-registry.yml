@@ -15,6 +15,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # MCP registry checks that the PyPI release exists. The PyPI workflow
+      # starts from the same `release: published` event, so wait until the
+      # version in server.json is live on PyPI before publishing.
+      - name: Wait for PyPI to serve the release version
+        run: |
+          VERSION=$(python3 -c "import json; print(json.load(open('server.json'))['version'])")
+          echo "Waiting for ga-energy-label ${VERSION} on PyPI..."
+          for i in $(seq 1 60); do
+            if curl -fsS "https://pypi.org/pypi/ga-energy-label/${VERSION}/json" > /dev/null 2>&1; then
+              echo "PyPI is serving ${VERSION} (attempt ${i})"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Timed out waiting for PyPI version ${VERSION}" >&2
+          exit 1
+
       - name: Install mcp-publisher
         run: |
           curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz" -o mcp-publisher.tar.gz
