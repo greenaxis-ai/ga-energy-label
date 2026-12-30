@@ -69,7 +69,8 @@ def _stamp_metric_text(result: dict[str, Any], use_lang: str, tag_en: str) -> st
         lev = result.get("sovereign_leverage_ratio", "1:1")
         return f"本源 {hp}% · 倍增 {lev}" if use_lang == "zh" else f"ORIGIN {hp}% · AMP {lev}"
     tier = int(result["tier"])
-    pct = int(result.get("purity_score") or max(12, 108 - tier * 18))
+    raw_pct = result.get("purity_score")
+    pct = int(raw_pct) if raw_pct is not None else max(12, 108 - tier * 18)
     return f"纯度 {pct}% · 脱水自检" if use_lang == "zh" else f"{pct}% PURITY · {tag_en}"
 
 

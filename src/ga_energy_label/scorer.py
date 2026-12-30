@@ -20,6 +20,7 @@ from .lexicon import (
     TOKEN_EXTRACT_RE,
     UNIT_ANCHOR_RE,
 )
+from .stamp_block import body_for_verify
 
 RECEIPT_SALT = "greenaxis-ai:energy-label:v1"
 AI_CONTRAST_RE = re.compile(
@@ -154,6 +155,17 @@ def _build_receipt(tier: int, payload_hash: str, mode: str, human_pct: int | Non
     return f"GA-EL-L{tier}-{h_tag}-{payload_hash[:8].upper()}-{sig}"
 
 
+def _match_content(content: str, receipt: str, prefix: str, tier: int, mode: str, human_pct: int | None) -> tuple[str, str]:
+    """先按全文核对，不符再按去掉文末标记块后的正文核对。"""
+    digest = expected = ""
+    for body in (content.strip(), body_for_verify(content, receipt)):
+        digest = hashlib.sha256((prefix + body).encode("utf-8")).hexdigest()
+        expected = _build_receipt(tier, digest, mode, human_pct)
+        if expected == receipt.strip():
+            break
+    return digest, expected
+
+
 def verify_receipt(content: str, receipt: str, human_seed: str = "") -> dict[str, Any]:
     """Verify whether content (and optional human_seed) matches a GA-EL tamper-evident receipt."""
     parts = receipt.strip().split("-")
@@ -166,9 +178,8 @@ def verify_receipt(content: str, receipt: str, human_seed: str = "") -> dict[str
     h_tag = parts[3]
     mode = "coauth" if h_tag.startswith("H") else "artifact"
     human_pct = int(h_tag[1:]) if h_tag.startswith("H") and h_tag[1:].isdigit() else None
-    combined = f"{human_seed.strip()}\n<<<GA_SPLIT>>>\n{content.strip()}" if mode == "coauth" else content.strip()
-    digest = hashlib.sha256(combined.encode("utf-8")).hexdigest()
-    expected = _build_receipt(tier, digest, mode, human_pct)
+    prefix = f"{human_seed.strip()}\n<<<GA_SPLIT>>>\n" if mode == "coauth" else ""
+    digest, expected = _match_content(content, receipt, prefix, tier, mode, human_pct)
     return {
         "valid": expected == receipt.strip(),
         "tier": tier,

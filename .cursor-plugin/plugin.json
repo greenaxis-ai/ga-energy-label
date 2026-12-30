@@ -2,7 +2,7 @@
   "name": "ga-energy-label",
   "displayName": "Human-AI 5-Tier Energy Label (PoHA)",
   "description": "Offline 1-5 Human-AI Co-Authorship & Content Purity Energy Label — 4 SVG stickers (dot/micro/stamp/card), live statusLine HUD, SHA-256 receipts, and zero-dep MCP.",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "author": {
     "name": "Green Axis (Wuxi) Technology Co., Ltd."
   },

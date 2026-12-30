@@ -16,6 +16,7 @@ from .installer import run_all_in_one_setup
 from .live_hud import run_statusline
 from .mcp_server import run_stdio_server
 from .scorer import grade_artifact, grade_coauthorship, verify_receipt
+from .stamp_block import default_sticker_path, is_stampable, refuse_overwriting_input, remove_blocks
 from .stamper import stamp_markdown_file
 
 SUBCOMMANDS = {"grade", "coauth", "verify", "mcp", "statusline", "setup"}
@@ -32,6 +33,9 @@ def _read_arg_or_file(text_val: str | None, file_val: str | None) -> str:
 
 
 def _write_outputs(result: dict[str, Any], args: argparse.Namespace, src_file: str | None) -> None:
+    default_svg = default_sticker_path(src_file) if args.stamp and src_file else None
+    for sticker in (args.svg or default_svg, args.inline_svg):
+        refuse_overwriting_input(sticker, src_file, getattr(args, "human_file", None))
     if args.svg:
         out = Path(args.svg).expanduser()
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -42,7 +46,7 @@ def _write_outputs(result: dict[str, Any], args: argparse.Namespace, src_file: s
         iout.parent.mkdir(parents=True, exist_ok=True)
         iout.write_text(render_inline_badge_svg(result, lang=args.lang, theme=args.theme), encoding="utf-8")
         result["inline_badge_path"] = str(iout)
-    if args.stamp and src_file and Path(src_file).suffix.lower() in {".md", ".markdown"}:
+    if args.stamp and src_file and is_stampable(src_file):
         stamped = stamp_markdown_file(src_file, result, style=args.style, theme=args.theme, lang=args.lang, svg_path=args.svg)
         result.update(stamped)
 
@@ -67,6 +71,8 @@ def _emit_and_exit_code(res: dict[str, Any], args: argparse.Namespace, src_file:
 def _cmd_grade(args: argparse.Namespace) -> int:
     src = args.target_file or args.file
     text = _read_arg_or_file(args.text, src)
+    if args.stamp and is_stampable(src):
+        text = remove_blocks(text)
     title = args.title or (Path(src).name if src else "Artifact")
     res = grade_artifact(text, title=title, lang=args.lang)
     return _emit_and_exit_code(res, args, src)
@@ -75,6 +81,8 @@ def _cmd_grade(args: argparse.Namespace) -> int:
 def _cmd_coauth(args: argparse.Namespace) -> int:
     h_txt = _read_arg_or_file(args.human_text, args.human_file)
     o_txt = _read_arg_or_file(args.output_text, args.output_file)
+    if args.stamp and is_stampable(args.output_file):
+        o_txt = remove_blocks(o_txt)
     title = args.title or (Path(args.output_file).name if args.output_file else "Co-Authored Work")
     res = grade_coauthorship(h_txt, o_txt, title=title, lang=args.lang)
     return _emit_and_exit_code(res, args, args.output_file)
@@ -114,7 +122,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_grade.add_argument("--text", "-t", help="Raw text input")
     _add_common_output_args(p_grade)
 
-    p_co = sub.add_parser("coauth", help="Grade non-wordcount Human Sovereign % vs AI Amplification %")
+    p_co = sub.add_parser("coauth", help="Grade non-wordcount Human Sovereign %% vs AI Amplification %%")
     p_co.add_argument("--human-file", help="Path to human prompts / rough notes")
     p_co.add_argument("--human-text", help="Raw human prompts / rough notes")
     p_co.add_argument("--output-file", help="Path to final deliverable (.md/.pptx/.docx/.txt)")

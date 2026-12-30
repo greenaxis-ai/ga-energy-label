@@ -89,7 +89,7 @@ ga-energy-label verify --file ./spec.md --human-file ./notes.md --receipt GA-EL-
 
 In `.github/workflows/energy.yml`:
 ```yaml
-- uses: greenaxis-ai/ga-energy-label@v0.3.3
+- uses: greenaxis-ai/ga-energy-label@v0.3.4
   with:
     file: docs/architecture.md
     style: dot

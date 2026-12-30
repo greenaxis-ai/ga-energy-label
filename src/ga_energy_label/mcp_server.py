@@ -12,6 +12,7 @@ from .badge_svg import render_badge
 from .dot_matrix import render_terminal_hud
 from .extractor import extract_text
 from .scorer import grade_artifact, grade_coauthorship, verify_receipt
+from .stamp_block import default_sticker_path, is_stampable, refuse_overwriting_input, remove_blocks
 from .stamper import stamp_markdown_file
 
 STYLE_ENUM = ["dot", "micro", "stamp", "card"]
@@ -97,12 +98,14 @@ def _attach_visuals(res: dict[str, Any], args: dict[str, Any], target_file: str 
     theme = str(args.get("theme", "dark"))
     res["terminal_hud"] = render_terminal_hud(res, lang=lang)
     svg_out = args.get("svg_out")
+    default_svg = default_sticker_path(target_file) if args.get("stamp_markdown") and target_file else None
+    refuse_overwriting_input(svg_out or default_svg, target_file, args.get("human_file"))
     if svg_out:
         out = Path(str(svg_out)).expanduser()
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(render_badge(res, style=style, theme=theme, lang=lang), encoding="utf-8")
         res["svg_path"] = str(out)
-    if args.get("stamp_markdown") and target_file and Path(target_file).suffix.lower() in {".md", ".markdown"}:
+    if args.get("stamp_markdown") and target_file and is_stampable(target_file):
         res.update(stamp_markdown_file(target_file, res, style=style, theme=theme, lang=lang, svg_path=svg_out))
     return res
 
@@ -110,6 +113,8 @@ def _attach_visuals(res: dict[str, Any], args: dict[str, Any], target_file: str 
 def _tool_grade_artifact(args: dict[str, Any], lang: str) -> dict[str, Any]:
     fpath = args.get("file_path")
     content = _resolve_input(args.get("text"), fpath)
+    if args.get("stamp_markdown") and is_stampable(fpath):
+        content = remove_blocks(content)
     title = args.get("title") or (Path(fpath).name if fpath else "Artifact")
     return _attach_visuals(grade_artifact(content, title=title, lang=lang), args, fpath)
 
@@ -118,6 +123,8 @@ def _tool_grade_coauth(args: dict[str, Any], lang: str) -> dict[str, Any]:
     opath = args.get("output_file")
     h_txt = _resolve_input(args.get("human_seed"), args.get("human_file"))
     o_txt = _resolve_input(args.get("final_output"), opath)
+    if args.get("stamp_markdown") and is_stampable(opath):
+        o_txt = remove_blocks(o_txt)
     title = args.get("title") or (Path(opath).name if opath else "Co-Authored Deliverable")
     return _attach_visuals(grade_coauthorship(h_txt, o_txt, title=title, lang=lang), args, opath)
 

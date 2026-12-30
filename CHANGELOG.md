@@ -2,6 +2,26 @@
 
 All notable changes to `ga-energy-label` will be documented in this file.
 
+## [0.3.4] - 2026-12-30
+
+### Added
+- Default `--lang auto`: stickers, HUD, CLI, and MCP output follow the document language, with Chinese and English kept separate.
+- Official Cursor plugin and marketplace manifests, plus a root `.mcp.json`.
+
+### Changed
+- Refined tier names (Origin / 本源 and related terms) and removed Chinese text from English stickers.
+- Dot-strip stickers show the purity percentage and shorten long Chinese titles.
+
+### Upgrade note
+- Markdown files stamped with an earlier version need to be stamped once more before `verify` can pass. Save the new full receipt from `--json`.
+
+### Fixed
+- **Stamped Markdown now verifies**: `--stamp` no longer counts its own footer block as document content, so a freshly stamped file passes `verify` with its own receipt, and re-stamping unchanged text keeps the same receipt. `verify` skips only a single trailing block in the exact generated format whose short receipt matches; any other edit still fails. The text shown inside the footer block is not covered by the receipt.
+- **No content loss on re-stamp**: documents that merely mention the start marker in their own text no longer lose the paragraphs between it and the footer block when stamped again.
+- **Input files are never overwritten by a sticker**: if `--svg`, `--inline-svg`, or `svg_out` points at the document or the human-notes file, the command stops with an error before writing.
+- A purity score of 0% now shows as 0% on the slide stamp (it showed 18%).
+- `ga-energy-label --help` no longer crashes on an unescaped `%` in the `coauth` help text.
+
 ## [0.3.3] - 2026-11-29
 
 ### Added
